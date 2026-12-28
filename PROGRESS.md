@@ -1,3 +1,3 @@
 # Right! Right! Right!
 
-Client, garage, driving, practice, WSS, touch, RU/EN, GPS, audio, results and Android preset implemented. Core 75615 checks passed. Railway WSS deployed. node tests/online.mjs passed with separate clients and disconnect. Godot 4.8 OpenGL captures at 1152×540 and 1280×720, fixed GPS clipping and dashboard. APK needs 36.1.0 build tools. No device/emulator. GitHub app mirrors verified trees because local Git credential lacks push rights.
+APK exported with SDK 36 and additional required Build Tools 36.1.0. apksigner v2/v3 and aapt ARM64, INTERNET only passed. Fixed automatic chunk catch-up and leave delivery. Godot client WSS integration passed after reconnect, including input reset. Long run 72000 ticks / 12035 m / max 7 chunks. CI and final auditing next. No physical device.

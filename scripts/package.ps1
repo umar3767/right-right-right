@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $dev = "$HOME/GameDev"
 $env:JAVA_HOME = "$dev/Java/jdk-17.0.21.1+2"
 $env:ANDROID_HOME = "$dev/Android"
-$env:Path = "$env:JAVA_HOME/bin;$dev/Android/build-tools/36.0.0;$env:Path"
+$env:Path = "$env:JAVA_HOME/bin;$dev/Android/build-tools/36.1.0;$env:Path"
 $godot = "$dev/Godot/Godot_v4.8-stable_win64_console.exe"
 $apk = "$PWD/build/RightRightRight.apk"
 New-Item -ItemType Directory -Force "$PWD/build" | Out-Null

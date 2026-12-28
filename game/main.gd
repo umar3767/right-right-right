@@ -15,6 +15,7 @@ var world
 var audio
 var sim
 var link
+var departing=[]
 var snap={}
 var a={}
 var page="home"
@@ -85,7 +86,7 @@ func home():
 	if link:
 		link.send("leave")
 		link.ws.poll()
-		link.ws.close()
+		departing.append([link.ws,elapsed+2.0])
 	link=null
 	snap={}
 	sim=null
@@ -222,6 +223,11 @@ func network(dt):
 
 func _process(dt):
 	elapsed+=dt
+	for item in departing.duplicate():
+		item[0].poll()
+		if elapsed>item[1] or item[0].get_ready_state()==WebSocketPeer.STATE_CLOSED:
+			item[0].close()
+			departing.erase(item)
 	if link:
 		network(dt)
 	if page in ["run","end"]:

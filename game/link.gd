@@ -60,6 +60,8 @@ func poll(dt):
 		ws.send_text(JSON.stringify(auth))
 		sent=true
 	if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or last>5 or lost>0:
+		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and ws.get_close_code() in [1000,1008,4001]:
+			return {error="closed"}
 		if token.is_empty() or lost>30:
 			return {error="network"}
 		lost+=dt

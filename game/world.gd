@@ -7,8 +7,7 @@ var road
 var chunks={}
 var origin=0
 var reach=5
-var pending=[]
-var baked={}
+
 var worker=Thread.new()
 var building=null
 
@@ -24,14 +23,14 @@ func stream(s,immediate=false):
 		if k<index-2 or k>index+reach:
 			chunks[k].queue_free()
 			chunks.erase(k)
-	if building!=null and not worker.is_alive():
+	if building!=null and (not worker.is_alive() or abs(building-index)<=1):
 		var data=worker.wait_to_finish()
 		if building>=index-2 and building<=index+reach:
 			chunks[building]=data.put(self)
 		building=null
 	for i in range(index-2,index+reach+1):
 		if not chunks.has(i):
-			if immediate:
+			if immediate or abs(i-index)<=1:
 				chunks[i]=make_chunk(i).put(self)
 			elif building==null:
 				building=i

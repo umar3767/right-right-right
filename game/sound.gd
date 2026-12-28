@@ -2,7 +2,7 @@ extends Node
 var players=[]
 var gear=0
 var hit=0
-var fade=0.0
+
 func _ready():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=176
@@ -40,7 +40,7 @@ func mix(a,road,load_value):
 	players[1].volume_linear=speed/42.0
 	players[2].volume_linear=(0.19 if road.rain else 0.0)+speed*(0.018 if absf(road.lateral(a.s,a.x))>4 else 0.004)
 	players[4].volume_linear=clampf((absf(a.wheel)*speed-10)/23,0,0.36)
-	if next!=gear or hit!=a.impact or (a.over and not is_processing()):
+	if next!=gear or hit!=a.impact:
 		players[3].volume_linear=0.8 if hit!=a.impact or a.over else 0.23
 		players[3].play()
 		gear=next
