@@ -16,7 +16,11 @@ var home=false
 func build(garage,driver=true):
 	home=garage
 	var m=Batch.new()
-	m.loft([[0,0.22,0,1.69,3.54],[0,0.48,0,1.85,3.91],[0,0.87,0.03,1.8,3.83],[0,0.94,0.06,1.76,3.47]],MILK)
+	if not garage:
+		m.box(0,0.64,0,1.78,0.10,3.56,TRIM)
+		m.box(0,0.878,-1.427,1.77,0.095,0.98,MILK)
+	else:
+		m.loft([[0,0.22,0,1.69,3.54],[0,0.48,0,1.85,3.91],[0,0.87,0.03,1.8,3.83],[0,0.94,0.06,1.76,3.47]],MILK)
 	m.box(0,0.56,0,1.87,0.085,3.95,INK)
 	m.box(0,0.37,-1.96,1.91,0.17,0.14,TRIM)
 	m.box(0,0.69,-1.925,1.74,0.235,0.062,INK)
@@ -111,7 +115,7 @@ func build(garage,driver=true):
 			device.rod(Vector3(side*0.17,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.07,0.046,"8b4e36")
 			device.box(side*0.154,-0.023,0.037,0.052,0.11,0.073,"d6966a")
 		gps=device.put(self)
-		gps.position=Vector3(0.42,1.01,-0.304)
+		gps.position=Vector3(0.42,1.044,-0.335)
 		gps.rotation.x=-0.19
 	m.put(self)
 
@@ -125,7 +129,7 @@ func animate(a):
 		var delta=arm[1].global_position-arm[2]
 		arm[0].position=arm[2]
 		arm[0].basis=Basis(Quaternion(Vector3.UP,delta.normalized())).scaled_local(Vector3(1,delta.length(),1))
-	gps.position.y=1.01+0.003*sin(a.time*3)
+	gps.position.y=1.044+0.003*sin(a.time*3)
 
 func garage_set():
 	build(true)

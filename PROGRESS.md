@@ -1,4 +1,3 @@
 # Right! Right! Right!
 
-Shared road, simulation, server and Docker pushed via GitHub app (local Git credential rejected). Railway trial domain linked, online verification pending. Core 75615/75615 passed.
-Generated textured meshes, garage, car, seat rigs, threaded world streaming. Godot 4.8 --check-only passed for car.gd and world.gd. Next: client, screenshots, WSS, packaging. No ADB device/emulator.
+Client, garage, driving, practice, WSS, touch, RU/EN, GPS, audio, results and Android preset implemented. Core 75615 checks passed. Railway WSS deployed. node tests/online.mjs passed with separate clients and disconnect. Godot 4.8 OpenGL captures at 1152×540 and 1280×720, fixed GPS clipping and dashboard. APK needs 36.1.0 build tools. No device/emulator. GitHub app mirrors verified trees because local Git credential lacks push rights.

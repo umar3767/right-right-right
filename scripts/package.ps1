@@ -1,0 +1,41 @@
+$ErrorActionPreference = "Stop"
+$dev = "$HOME/GameDev"
+$env:JAVA_HOME = "$dev/Java/jdk-17.0.21.1+2"
+$env:ANDROID_HOME = "$dev/Android"
+$env:Path = "$env:JAVA_HOME/bin;$dev/Android/build-tools/36.0.0;$env:Path"
+$godot = "$dev/Godot/Godot_v4.8-stable_win64_console.exe"
+$apk = "$PWD/build/RightRightRight.apk"
+New-Item -ItemType Directory -Force "$PWD/build" | Out-Null
+$templates = "$env:APPDATA/Godot/export_templates/4.8.stable"
+$env:APPDATA = "$PWD/build/export-profile"
+$profileDir = "$env:APPDATA/Godot"
+$target = "$profileDir/export_templates/4.8.stable"
+New-Item -ItemType Directory -Force $target | Out-Null
+foreach ($name in "android_debug.apk","android_release.apk") {
+    if (!(Test-Path "$target/$name")) { Copy-Item "$templates/$name" $target }
+}
+$key = "$profileDir/rrr-debug.keystore"
+if (!(Test-Path $key)) {
+    & keytool.exe -genkeypair -keystore $key -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+    if ($LASTEXITCODE) { throw "Development key failed" }
+}
+$config = @"
+[gd_resource type="EditorSettings" format=3]
+[resource]
+export/android/java_sdk_path = "$env:JAVA_HOME"
+export/android/android_sdk_path = "$env:ANDROID_HOME"
+export/android/debug_keystore = "$key"
+export/android/debug_keystore_user = "androiddebugkey"
+export/android/debug_keystore_pass = "android"
+"@
+[IO.File]::WriteAllText("$profileDir/editor_settings-4.8.tres",$config.Replace('\','/'))
+& $godot --headless --path game --import
+if ($LASTEXITCODE) { throw "Import failed" }
+& $godot --headless --path game --export-debug Android $apk
+if ($LASTEXITCODE) { throw "Export failed" }
+& apksigner.bat verify --verbose $apk
+if ($LASTEXITCODE) { throw "Signature failed" }
+$info = & aapt.exe dump badging $apk
+$info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
+if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
+Get-FileHash $apk -Algorithm SHA256 | Format-List
