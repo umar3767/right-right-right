@@ -19,7 +19,7 @@ func _exit_tree():
 
 func mix(a,road,volume):
 	var speed=absf(a.v)
-	var wet=road.weather(a.s)
+	var wet=0.0 if road.structure(floori(a.s/48))==2 else road.weather(a.s)
 	var dirt=1.0-road.grip(a.s)
 	var shoulder=smoothstep(3.9,4.8,absf(road.lateral(a.s,a.x)))
 	players[0].pitch_scale=clampf(a.rpm/1550,0.58,4.7)

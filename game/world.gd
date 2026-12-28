@@ -175,6 +175,7 @@ func make_chunk(i):
 			var peak=foot+Vector3(leaf*0.13,f*(0.26+road.noise(n+leaf)*0.24),0)
 			m.face(foot-Vector3.RIGHT*0.12,foot+Vector3.RIGHT*0.12,peak,peak,Color(LEAF[b]).lightened(0.1*abs(leaf)))
 	if not structure:
+		landmark(m,i)
 		for j in 26+detail*9:
 			var n=i*133+j
 			var side=1 if j%2 else -1
@@ -214,6 +215,45 @@ func make_chunk(i):
 	if is_finite(rock.x):
 		stone(m,Vector3(rock.x,road.height(rock.y),-24),0.86,1.18,"78655a")
 	return m
+
+func landmark(m,i):
+	# A fixed location in a zone, independent of streaming order and quality.
+	var s=i*48+24
+	var slot=posmod(i,16)
+	if slot!=1+int(road.noise(5231+road.zone(s))*3):
+		return
+	var biome=road.region(s)
+	var side=1 if biome==5 or road.noise(841+i)>0.5 else -1
+	var p=ridge(i,24,side,22)
+	var up=Vector3.UP
+	if biome==5:
+		stone(m,p-up*2,6,3,"756e62")
+		for j in 4:
+			m.rod(p+up*(0.6+3*j),p+up*(3.6+3*j),2.15-0.22*j,1.93-0.22*j,"e7ddbf" if j%2==0 else "ac4430",10)
+		m.rod(p+up*12.6,p+up*13,2,2,"383f48",10)
+		m.rod(p+up*13,p+up*14.4,1.1,1.1,"ffe3a0",10)
+		m.rod(p+up*14.4,p+up*15.4,1.54,0.12,"853f29",10)
+	elif biome in [2,4]:
+		# Braced water tower.
+		for x in [-1,1]:
+			for z in [-1,1]:
+				var foot=p+Vector3(x*1.9,-1.4,z*1.9)
+				var top=p+Vector3(x*1.4,8,z*1.4)
+				m.rod(foot,top,0.18,0.15,"514939",5)
+				m.rod(foot+up*2,top-Vector3.RIGHT*x*2.8,0.065,0.065,"655844",4)
+		m.rod(p+up*7.8,p+up*11.7,2.62,2.62,"875743",12)
+		for y in [8,9.8,11.5]:
+			m.rod(p+up*y,p+up*(y+0.16),2.68,2.68,"46494d",12)
+		m.rod(p+up*11.7,p+up*13.2,2.88,0.14,"5a6366",12)
+	else:
+		for j in 4:
+			var a=p+up*(j*4-1.5)
+			m.rod(a,a+up*4,0.32,0.32,"d6ceba" if j%2 else "ae412c",6)
+		m.rod(p+up*14.5,p+up*18,0.11,0.06,"34383f",5)
+		for y in [10,13]:
+			m.box(p.x,p.y+y,p.z,3,0.14,0.2,"424549")
+			for x in [-1,1]:
+				m.box(p.x+x*1.38,p.y+y,p.z,0.41,1.8,0.32,"cdc9b7")
 
 func pine(m,p,f,b,n):
 	var crown=Color(LEAF[b]).darkened(road.noise(n+129)*0.27)

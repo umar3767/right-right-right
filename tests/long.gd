@@ -32,4 +32,4 @@ func run():
 			frames+=1
 	var growth=OS.get_static_memory_usage()-baseline
 	print("long trip metres=",int(a.dist)," ticks=",a.tick," peak_chunks=",peak," memory_delta=",growth)
-	quit(int(peak>7 or growth>16000000 or a.dist<10000))
+	quit(int(peak>7 or growth>16000000 or a.dist<12000 or a.tick!=72000))

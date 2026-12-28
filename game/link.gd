@@ -12,6 +12,7 @@ var lost=0.0
 var ping=0.0
 var sent=false
 var endpoint=URL
+var retry_pending=false
 
 func start(op,c):
 	code=c
@@ -19,6 +20,7 @@ func start(op,c):
 	connect_now()
 
 func connect_now():
+	retry_pending=false
 	session=""
 	sent=false
 	last=0
@@ -35,6 +37,14 @@ func send(op,data={}):
 	ws.send_text(JSON.stringify(m))
 
 func poll(dt):
+	if retry_pending:
+		lost+=dt
+		retry-=dt
+		if lost>30:
+			return {error="network"}
+		if retry<=0:
+			connect_now()
+		return {}
 	ws.poll()
 	last+=dt
 	ping+=dt
@@ -54,10 +64,19 @@ func poll(dt):
 			token=m.token
 			code=m.code
 			lost=0
+			retry=0
 		elif m.get("error") is String or valid_snapshot(m):
 			result=m
 		else:
 			return {error="bad"}
+	# A half-open socket can occupy the seat until the server's 10 s timeout.
+	# A simultaneous close can discard the final error packet in Godot.
+	var closed=ws.get_ready_state()==WebSocketPeer.STATE_CLOSED
+	var denied=closed and result.is_empty() and ws.get_close_code()==1008
+	if auth.op=="resume" and session.is_empty() and lost>0 and lost<12 and (result.get("error")=="expired" or denied):
+		retry_pending=true
+		retry=1.5
+		return {}
 	if result.has("error"):
 		return result
 	if ws.get_ready_state()==WebSocketPeer.STATE_OPEN and not sent:
@@ -104,4 +123,14 @@ func valid_snapshot(m):
 	for k in ["s","x","v","yaw","wheel","roll","pitch","travel","time","dist","top","tick","impact","damage","rpm","gear","throttle","slip","seed"]:
 		if typeof(m.state.get(k)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(m.state[k]):
 			return false
-	return m.state.dist>=0 and m.state.damage>=0 and m.state.damage<=1 and absf(m.state.v)<=34
+	var a=m.state
+	if not valid_index(a.seed,2147483647) or not valid_index(a.tick,9007199254740991) or not valid_index(a.impact,2147483647):
+		return false
+	if a.over!=(m.mode=="end") or m.eligible!=a.over or a.reason not in ["","damage","crash","roll"]:
+		return false
+	if a.gear!=-1 and (not valid_index(a.gear,5) or a.gear==0):
+		return false
+	return (a.dist>=0 and a.damage>=0 and a.damage<=1 and absf(a.v)<=34
+		and absf(a.x)<100 and absf(a.s)<=a.tick+1 and absf(a.wheel)<=1
+		and absf(a.yaw)<=1.33 and absf(a.roll)<2 and absf(a.pitch)<1
+		and absf(a.travel)<1 and a.rpm>=0 and a.rpm<=7200 and a.time>=0 and a.top>=0)

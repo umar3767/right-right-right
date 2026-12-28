@@ -35,6 +35,7 @@ var pref={lang=0,mode=0,zero=0.0,gain=2,dead=1,size=1,opacity=2,quality=1,shake=
 var best=0
 var trial=false
 var partner_pause=false
+var pause_retry=0.0
 var warning=""
 var until=0.0
 var radio=preload("res://radio.gd").new()
@@ -111,6 +112,8 @@ func clear_stage():
 	stage.add_child(car)
 	ui.reset()
 	paused=false
+	pause_retry=0
+	packet=0
 	partner_pause=false
 	warning=""
 	waiting=false
@@ -144,6 +147,8 @@ func home():
 		stage.add_child(lamp)
 
 func join(op):
+	if link:
+		return
 	page="connect"
 	snap={}
 	link=Link.new()
@@ -187,6 +192,10 @@ func end():
 		if i!=3:
 			audio.players[i].stop()
 
+func sync_pause():
+	link.send("pause",{value=paused})
+	pause_retry=elapsed+0.6
+
 func _notification(what):
 	if not ui:
 		return
@@ -194,11 +203,11 @@ func _notification(what):
 		focused=false
 		AudioServer.set_bus_mute(0,true)
 		ui.reset()
-		if link and page=="run":
-			link.send("pause",{value=true})
-			link.ws.poll()
 		if page=="run":
 			paused=true
+			if link:
+				sync_pause()
+				link.ws.poll()
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:
 		focused=true
 		AudioServer.set_bus_mute(0,false)
@@ -213,7 +222,7 @@ func back():
 		ui.reset()
 		paused=not paused
 		if link:
-			link.send("pause",{value=paused})
+			sync_pause()
 	elif page in ["code","practice"]:
 		page="play"
 	elif page!="home":
@@ -231,7 +240,7 @@ func _physics_process(dt):
 		gas=ui.gas()
 	if link:
 		packet+=dt
-		if driver and packet>=0.05:
+		if driver and not paused and focused and packet>=0.05:
 			packet=0
 			link.send("drive",{w=w,p=gas})
 	elif not paused and focused:
@@ -277,8 +286,8 @@ func network(dt):
 			a=m.state.duplicate()
 			waiting=m.wait
 			partner_pause=m.paused[1-int(m.slot)]
-		if m.paused[int(m.slot)]!=paused and not m.wait:
-			link.send("pause",{value=paused})
+		if m.paused[int(m.slot)]!=paused and not m.wait and elapsed>=pause_retry:
+			sync_pause()
 		warning=m.warn
 		for key in ["time","dist","top","tick","impact","over","damage","rpm","gear","throttle","slip"]:
 			a[key]=m.state[key]
@@ -312,6 +321,10 @@ func _process(dt):
 		var shake=0 if pref.reduced else sin(a.s*1.2)*pref.shake*minf(absf(a.v)*0.00021,0.005)
 		camera.transform=car.transform*Transform3D(Basis(Vector3.RIGHT,-0.185+shake),Vector3(-0.39 if driver else 0.39,1.293+shake,0.146))
 		var wet=r.weather(a.s)
+		var tunnel=r.structure(floori(a.s/48))==2
+		if tunnel:
+			wet=0.0
+		ui.rain=wet
 		car.animate(a,wet)
 		var light=0.5+0.5*cos(a.time*TAU/360.0)
 		car.rear(a,r,light)
@@ -325,7 +338,6 @@ func _process(dt):
 		env.ambient_light_color=Color("8b98bc").lerp(Color("fff1df"),light)
 		env.ambient_light_energy=0.47+light*0.36
 		sun.light_energy=0.12+light*0.79
-		var tunnel=r.structure(floori(a.s/48))==2
 		lights.light_energy=4.8 if tunnel else 4.8*(1-light)+wet*1.25
 		lights.visible=lights.light_energy>0.25
 		if page=="run":

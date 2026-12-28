@@ -14,6 +14,7 @@ var zoom=1.0
 var big=false
 var inset=32.0
 var mud=[]
+var rain=0.0
 var center=Vector2.ZERO
 var radius=86.0
 var brake
@@ -34,6 +35,9 @@ func t(ru,en):
 
 func reset():
 	fingers.clear()
+	hits.clear()
+	sliders.clear()
+	selected=-1
 	wheel=0
 	pan=Vector2.ZERO
 	big=false
@@ -187,8 +191,11 @@ func _draw():
 		label(("%.1f "%app.a.time)+t("с","s")+"    /    "+str(int(app.a.top))+t(" км/ч"," km/h"),195)
 		label(t("Рекорд   ","Best   ")+str(app.best)+t(" м"," m"),233)
 		if app.link:
-			row(t("Готов","Ready")+"    "+str(r.ready.count(true))+"/2",263,"ready",true)
-			if r.slot==0:
+			if app.waiting:
+				label(t("Ожидание связи…","Reconnecting…"),302)
+			else:
+				row((t("Отменить","Unready") if r.ready[int(r.slot)] else t("Готов","Ready"))+"    "+str(r.ready.count(true))+"/2",263,"ready",true)
+			if r.slot==0 and not app.waiting:
 				row(t("Сменить роли","Swap seats")+"   "+role,328,"swap")
 				if r.ready.count(true)==2:
 					row(t("Повтор","Replay"),393,"start",true)
@@ -215,7 +222,7 @@ func driving():
 	var h=size.y
 	var a=app.a
 	var o=app.pref
-	var wet=app.sim.road.weather(a.s)
+	var wet=rain
 	if wet>0:
 		for j in int(wet*72):
 			var p=Vector2(fposmod(j*119.1,w),fposmod(j*71+a.time*470,h*0.58))
@@ -356,6 +363,14 @@ func gas():
 	return 1 if fingers.values().has("gas") else 0
 
 func _input(e):
+	if e is InputEventScreenTouch and (not e.pressed or e.canceled):
+		var was=fingers.get(e.index)
+		fingers.erase(e.index)
+		if e.canceled and was in ["wheel","left","right"]:
+			wheel=0
+		return
+	if not app.focused or app.page!=last_page and not last_page.is_empty():
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_ESCAPE:
 			app.back()
@@ -382,14 +397,6 @@ func _input(e):
 				pan=(pan+e.relative).limit_length(size.y*0.45)
 		return
 	if not e is InputEventScreenTouch:
-		return
-	if not e.pressed or e.canceled:
-		var was=fingers.get(e.index)
-		fingers.erase(e.index)
-		if e.canceled and was in ["wheel","left","right"]:
-			wheel=0
-		return
-	if not app.focused or app.page!=last_page and not last_page.is_empty():
 		return
 	selected=-1
 	var p=e.position
@@ -451,6 +458,7 @@ func action(op):
 	match op:
 		"quit": get_tree().quit()
 		"practice_swap":
+			app.home()
 			app.driver=not app.driver
 			app.page="practice"
 		"home": app.home()

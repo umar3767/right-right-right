@@ -29,7 +29,7 @@ func _physics_process(dt):
 			ws.heartbeat_interval=3
 			if ws.accept_stream(stream)==OK:
 				serial+=1
-				peers[serial]={ws=ws,ip=stream.get_connected_host(),start=hub.now,n=0,joined=false,last=hub.now}
+				peers[serial]={ws=ws,ip=stream.get_connected_host(),start=hub.now,n=0,joined=false,last=hub.now,closing=0}
 	for id in peers.keys():
 		var client=peers[id]
 		var ws=client.ws
@@ -41,6 +41,10 @@ func _physics_process(dt):
 			peers.erase(id)
 			continue
 		if ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:
+			continue
+		if client.closing:
+			if hub.now>=client.closing:
+				ws.close(1008)
 			continue
 		while ws.get_available_packet_count():
 			var data=ws.get_packet()
@@ -58,7 +62,9 @@ func _physics_process(dt):
 				var err=hub.enter(id,client.ip,m)
 				if err!="":
 					ws.send_text(JSON.stringify({error=err}))
-					ws.close(1008)
+					# Let the client read the rejection before WebSocketPeer
+					# discards its incoming queue on close. Ignore all new input.
+					client.closing=hub.now+0.35
 					break
 				client.joined=true
 				var p=hub.users[id]

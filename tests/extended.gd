@@ -102,6 +102,18 @@ func at_frame_rate(fps):
 	return car.state
 
 func physics():
+	for b in 6:
+		for sign_x in [-1,1]:
+			for direction in [-1,1]:
+				var bogged=Drive.new(12,b,2)
+				var a=bogged.state
+				a.x+=sign_x*(4.75 if bogged.road.barrier(0) else 6.0)
+				a.damage=0.95
+				for tick in 360:
+					var target=atan((bogged.road.x(a.s+direction*6)-a.x)*direction/6)
+					bogged.control(clampf(direction*(target-a.yaw)*3,-1,1),direction)
+					bogged.step(DT)
+				check(not a.over and direction*a.s>1 and absf(bogged.road.lateral(a.s,a.x))<4.1,["shoulder recovery",b,sign_x,direction,a.s])
 	var baseline=at_frame_rate(60)
 	check(baseline.tick==3600 and baseline==at_frame_rate(30) and baseline==at_frame_rate(144),"render independence")
 	for k in 3:
@@ -199,6 +211,13 @@ func network():
 	hub.advance(DT)
 	packet=JSON.parse_string(JSON.stringify(hub.snapshot(1)))
 	check(link.valid_snapshot(packet),"finished roundtrip")
+	for k in ["seed","tick","gear","v","x","s","time","yaw","wheel","travel","rpm"]:
+		var broken=packet.duplicate(true)
+		broken.state[k]=-1e25
+		check(not link.valid_snapshot(broken),"range "+k)
+	packet.eligible=false
+	check(not link.valid_snapshot(packet),"record requires valid finish")
+	packet.eligible=true
 	packet.state.damage=-1
 	check(not link.valid_snapshot(packet),"invalid damage")
 	check(hub.snapshot(1).eligible and hub.snapshot(1).state==hub.snapshot(3).state,"shared finish")

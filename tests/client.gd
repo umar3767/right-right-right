@@ -97,6 +97,18 @@ func run():
 	check(not app.ui.big and not app.paused,"back closes GPS")
 	app.ui.action("warn3")
 	check(app.warning=="stop","manual practice call")
+	app.sim.impact(20)
+	app.end()
+	app.ui.action("practice_swap")
+	check(app.page=="practice" and app.driver and app.sim==null and app.car.home,"return to practice garage")
+	check(app.ui.hits.is_empty() and app.ui.fingers.is_empty(),"discard old targets")
+	app.ride(101)
+	for i in range(8,48,8):
+		if app.sim.road.structure(i)==2:
+			app.a.s=i*48+8
+			app._process(0.016)
+			check(app.ui.rain==0 and app.lights.visible,"sheltered in tunnel")
+			break
 	app.home()
 	var offline=preload("res://link.gd").new()
 	offline.endpoint="ws://127.0.0.1:1/"
@@ -134,6 +146,21 @@ func run():
 		if not await wait_for(func():return app.waiting,"freeze"): return
 		if not await wait_for(func():return not app.waiting and not other.waiting and other.link.lost==0,"reconnect"): return
 		check(not other.driver and other.a.dist>0,"resume state")
+		# Simulate an unresponsive old connection while keeping the original
+		# socket open until the first resume request reaches the server.
+		var stale=other.link.ws
+		other.link.lost=0.1
+		other.link.auth={op="resume",ver=2,code=other.link.code,token=other.link.token}
+		other.link.connect_now()
+		if not await wait_for(func():return not other.link or other.link.retry_pending,"occupied slot"): return
+		if not other.link:
+			check(false,"occupied slot returned "+other.error)
+			quit(1)
+			return
+		stale.close(4002,"delayed disconnect")
+		stale.poll()
+		if not await wait_for(func():return not other.link or (other.link.lost==0 and not other.waiting),"retry occupied seat"): return
+		check(other.page=="run" and not other.driver,"late seat recovery")
 		app.home()
 		if not await wait_for(func():return other.page=="error","leave"): return
 	app.queue_free()

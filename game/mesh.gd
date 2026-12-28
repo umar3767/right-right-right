@@ -4,6 +4,8 @@ var st=SurfaceTool.new()
 var count=0
 # Main and alternate centre samples for this road batch.
 var lines=[[],[]]
+const QUAD=[0,2,1,0,3,2]
+const TRIANGLE=[0,2,1]
 static var paint: StandardMaterial3D
 func _init():
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -31,7 +33,8 @@ func face(a,b,c,d,col):
 	var v=a.distance_to(d)*0.44
 	var uv=[Vector2.ZERO,Vector2(u,0),Vector2(u,v),Vector2(0,v)]
 	var pts=[a,b,c,d]
-	for j in [0,2,1,0,3,2]:
+	# Cones, end caps and foliage use coincident last corners.
+	for j in TRIANGLE if c==d else QUAD:
 		st.set_color(Color(col))
 		st.set_normal(norm)
 		st.set_uv(uv[j])

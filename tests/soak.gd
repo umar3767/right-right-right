@@ -20,6 +20,10 @@ func run():
 	var draws=0
 	var peak=0
 	var minute=1
+	var stalls=0
+	var total_frames=0
+	var worst=0.0
+	var worst_position=0.0
 	while Time.get_ticks_msec()-start<1800000:
 		await process_frame
 		# The benchmark has no operator. Resume if another window took focus.
@@ -32,6 +36,12 @@ func run():
 			return
 		var now=Time.get_ticks_usec()
 		frames.append((now-last)/1000.0)
+		total_frames+=1
+		if frames[-1]>50:
+			stalls+=1
+		if frames[-1]>worst:
+			worst=frames[-1]
+			worst_position=app.a.s
 		last=now
 		peak=maxi(peak,app.world.chunks.size())
 		draws=maxi(draws,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
@@ -41,5 +51,9 @@ func run():
 			print("minute=",minute," n=",n," tick=",app.a.tick," metres=",int(app.a.dist)," chunks=",peak," draws=",draws," bytes=",OS.get_static_memory_usage()," p50=",frames[n/2]," p95=",frames[int(n*0.95)]," p99=",frames[int(n*0.99)]," worst=",frames[-1])
 			frames.clear()
 			minute+=1
-	print("elapsed_ms=",Time.get_ticks_msec()-start," metres=",app.a.dist)
-	quit(int(app.a.dist<12000))
+	print("elapsed_ms=",Time.get_ticks_msec()-start," metres=",app.a.dist," frames=",total_frames," over_50ms=",stalls," worst_ms=",worst," at_s=",worst_position," fallback=",app.fallback," resolution=",root.size)
+	var failed=app.a.dist<12000
+	app.queue_free()
+	for j in 10:
+		await process_frame
+	quit(int(failed))

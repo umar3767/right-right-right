@@ -76,7 +76,9 @@ func step(dt: float):
 		if shifting>0:
 			power *= 0.18
 		a.v = move_toward(a.v,33.0-10*a.damage if pedal>0.1 else 0.0,dt*(power if pedal>0.1 else 1.25))
-	a.v = move_toward(a.v,0,dt*loose*4.5)
+	# Rolling resistance falls at crawling speed. Even a damaged car must
+	# be able to pull off a snowy shoulder, including in reverse.
+	a.v = move_toward(a.v,0,dt*loose*minf(4.5,absf(a.v)*0.6))
 	var speed = absf(a.v)
 	var demand = a.wheel*clampf(a.v*0.13,-0.8,1.15)*(1-a.damage*0.23)
 	var load_g = demand*a.v/9.81
@@ -127,6 +129,6 @@ func step(dt: float):
 			contact = true
 		a.yaw = lerp_angle(a.yaw,heading,0.46)
 		yaw_rate *= 0.35
-		a.v = move_toward(a.v,0,6*dt)
+		a.v = move_toward(a.v,0,minf(6,absf(a.v)*0.8)*dt)
 	elif absf(offset)<limit-0.22:
 		contact = false

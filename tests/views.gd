@@ -5,6 +5,8 @@ func _initialize():
 
 func shot(key):
 	for i in 8:
+		if app.page=="run":
+			app.paused=key in ["pause","reconnect"]
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var im=root.get_texture().get_image()
@@ -28,6 +30,11 @@ func run():
 	app.pref.quality=1
 	app.pref.lang=0
 	app.pref.reduced=true
+	app.pref.scale=1
+	root.scaling_3d_scale=0.8
+	app.pref.size=1
+	app.pref.opacity=2
+	app.pref.fps=30
 	app.set_physics_process(false)
 	await shot("garage")
 	for page in ["play","practice","code","records","error","connect"]:
@@ -63,8 +70,8 @@ func run():
 						break
 			"rain":
 				for j in 40:
-					if r.weather(j*768)>0.65:
-						target=j*768
+					if r.weather(j*768+128)>0.65:
+						target=j*768+128
 						break
 				app.a.time=176.34
 		app.a.s=target
@@ -72,6 +79,10 @@ func run():
 		app.a.yaw=atan(r.slope(target))
 		app.world.stream(target,true)
 		await shot(kind)
+		if kind=="rain" and app.ui.rain<0.65:
+			printerr("FAIL missing rain")
+			quit(1)
+			return
 	app.ui.big=true
 	await shot("map")
 	app.driver=true
