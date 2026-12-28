@@ -2,7 +2,13 @@
 
 Двое едут в одном хетчбэке. Водитель почти не видит дорогу из-за грязи и управляет машиной. Штурман видит дорогу и карту. Общайтесь по внешней связи. Аккаунт, микрофон и встроенный чат не нужны.
 
-[Скачать сборку для Android ARM64](https://github.com/umar3767/right-right-right/releases) · [Проверки и ограничения](STATUS.md) · [Лицензии](THIRD_PARTY.md)
+[Скачать APK для Android ARM64](https://github.com/umar3767/right-right-right/releases/download/v0.1.0-dev1/RightRightRight.apk) · [Проверки и ограничения](STATUS.md) · [Лицензии](THIRD_PARTY.md)
+
+| Водитель | Штурман |
+|---|---|
+| ![Руль и закрытая грязью дорога](docs/screens/driver.png) | ![Дорога и прибор GPS](docs/screens/navigator.png) |
+
+Кадры из APK v0.1.0-dev1 на эмуляторе Android 15.
 
 ## Первый заезд
 
