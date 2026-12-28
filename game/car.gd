@@ -167,8 +167,9 @@ func build(garage,driver=true):
 		device.box(0,0,0.037,0.27,0.167,0.01,"647665" if driver else "a3b58a")
 		device.box(0.12,0.125,0,0.021,0.095,0.025,TRIM)
 		for side in [-1,1]:
-			device.rod(Vector3(side*0.17,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.07,0.046,"8b4e36")
-			device.box(side*0.154,-0.023,0.037,0.052,0.11,0.073,"d6966a")
+			device.rod(Vector3(side*0.17,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.07,0.046,"514740")
+			device.rod(Vector3(side*0.159,-0.069,0.028),Vector3(side*0.16,0.026,0.035),0.044,0.034,"292e37",8)
+			device.rod(Vector3(side*0.161,-0.052,0.051),Vector3(side*0.135,0.009,0.052),0.019,0.014,"484c50",8)
 		gps=device.put(self)
 		gps.position=Vector3(0.42,1.044,-0.335)
 		gps.rotation.x=-0.19
@@ -232,7 +233,17 @@ func garage_set():
 	build(true)
 	var m=Batch.new()
 	for k in 4:
-		m.rod(Vector3(0,0.001,0),Vector3(0,0.003+k*0.001,0),2.2-k*0.16,2.2-k*0.16,["474342","3e3b39","343232","292829"][k],20)
+		var x=1.29-k*0.11
+		var z=2.31-k*0.11
+		var y=0.002+k*0.002
+		var col=["474342","3e3b39","343232","292829"][k]
+		for j in 24:
+			var a=TAU*j/24
+			var b=TAU*(j+1)/24
+			var p=Vector3(x*signf(cos(a))*sqrt(absf(cos(a))),y,z*signf(sin(a))*sqrt(absf(sin(a))))
+			var q=Vector3(x*signf(cos(b))*sqrt(absf(cos(b))),y,z*signf(sin(b))*sqrt(absf(sin(b))))
+			var center=Vector3(0,y,0)
+			m.face(p,center,q,q,col)
 	for k in 9:
 		m.box(k*1.56-6,0.001,0,0.016,0.004,13,"393838")
 		m.box(0,0.001,k*1.56-6,15,0.004,0.016,"393838")

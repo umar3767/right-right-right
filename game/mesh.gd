@@ -2,6 +2,8 @@ extends RefCounted
 # Flat-shaded, vertex-coloured batches. UV density is fixed in metres.
 var st=SurfaceTool.new()
 var count=0
+# Main and alternate centre samples for this road batch.
+var lines=[[],[]]
 static var paint: StandardMaterial3D
 func _init():
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

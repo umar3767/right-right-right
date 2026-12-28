@@ -11,3 +11,6 @@ Shared zone boundaries, grip, suspension, shifts, progressive damage and protoco
 
 ## Rendering and controls
 Server 19ab029 on isolated trial road-rc2, v2 WSS Node and Godot clients passed. Local git user has no push permission. Publishing equivalent trees through connected owner GitHub. Rendered garage, settings, seats, six biomes at 1152×540. World long +2556120 B. Initial sustained run paused on focus loss, second exited early, repeat in isolated process. Next verify CI, audio, mobile, layout and network matrix.
+
+## Integration
+b33a8e0 CI passed. Found native AudioTrack crash during first long WAV loop on AVD. Moved synthesis and masks to scripts/bake.gd, radio to Vorbis. Retest on RRR35 Android 15 with Node peer passed WSS motion, practice, Home and hot return paused. Client now validates decoded snapshots, with regression for JSON number conversion. Extended 189693/0, WSS Godot passed, long 12021 m / 7 chunks / +4263056 B. Local 50/150/300 ms command lag with jitter and malformed frames passed separately. Longer render session in progress. Next final visual checks, build, APK acceptance and RC.

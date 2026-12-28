@@ -33,5 +33,5 @@ func run():
 			peak=maxi(peak,OS.get_static_memory_usage())
 		prev=now
 	samples.sort()
-	print("driver n=360 ms p50=",samples[180]," p95=",samples[342]," worst=",samples[-1]," max_draws=",draw_calls," peak_bytes=",peak)
+	print("driver n=360 ms p50=",samples[180]," p95=",samples[342]," p99=",samples[356]," worst=",samples[-1]," max_draws=",draw_calls," peak_bytes=",peak)
 	quit()

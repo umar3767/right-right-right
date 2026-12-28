@@ -30,6 +30,8 @@ func wait_for(test,label):
 func run():
 	app=load("res://main.tscn").instantiate()
 	root.add_child(app)
+	app.pref.mode=0
+	app.pref.gain=2
 	app.driver=true
 	app.ride(101)
 	app.ui.center=Vector2(128,412)
@@ -47,6 +49,54 @@ func run():
 	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(app.ui.wheel==0 and app.ui.fingers.is_empty() and app.paused,"focus reset")
 	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	app.back()
+	app.pref.mode=2
+	app.ui.left=Rect2(20,400,90,90)
+	app.ui.right=Rect2(120,400,90,90)
+	touch(2,Vector2(150,441),true)
+	touch(3,app.ui.brake.get_center(),true)
+	check(app.ui.steering(0.2)>0.5 and app.ui.gas()==-1,"buttons plus brake")
+	var cancel=InputEventScreenTouch.new()
+	cancel.index=2
+	cancel.canceled=true
+	app.ui._input(cancel)
+	check(app.ui.wheel==0 and app.ui.gas()==-1,"cancel steering")
+	touch(3,Vector2(-100,-100),false)
+	check(app.ui.gas()==0,"release outside")
+	app.pref.mode=1
+	check(not app.ui.tilt(),"no desktop sensor")
+	app.ui.action("map")
+	check(not app.ui.big,"driver GPS denied")
+	app.pref.mode=0
+	app.ui.action("set13")
+	var loaded=ConfigFile.new()
+	check(loaded.load("user://road.cfg")==OK and loaded.get_value("options","reduced")==app.pref.reduced,"persist")
+	app.ui.action("set13")
+	app.pref.haptic=false
+	for j in 3:
+		app.radio.tune(j,2)
+		check(app.radio.playing and app.radio.stream.loop and app.radio.stream.get_length()>14,"local track")
+	app.radio.tune(0,0)
+	check(app.radio.stream_paused,"radio off")
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(AudioServer.is_bus_mute(0),"audio focus")
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(not AudioServer.is_bus_mute(0),"restore focus")
+	app.home()
+	app.ui.action("play")
+	app.ui.action("practice")
+	app.ui.action("swap")
+	app.ui.action("start")
+	app.ui.action("map")
+	app.ui.pan=Vector2(9,22)
+	app.ui.action("in")
+	check(not app.driver and app.ui.zoom>1 and app.ui.big,"navigator zoom")
+	app.ui.action("center")
+	check(app.ui.pan==Vector2.ZERO,"map recenter")
+	app.back()
+	check(not app.ui.big and not app.paused,"back closes GPS")
+	app.ui.action("warn3")
+	check(app.warning=="stop","manual practice call")
 	app.home()
 	if "--online" in OS.get_cmdline_user_args():
 		other=load("res://main.tscn").instantiate()
@@ -62,6 +112,12 @@ func run():
 		app.ui.action("start")
 		if not await wait_for(func():return app.page=="run" and other.page=="run","race"): return
 		check(app.driver and not other.driver and app.a.seed==other.a.seed,"roles and seed")
+		other.ui.action("warn1")
+		if not await wait_for(func():return app.warning=="right","manual warning"): return
+		other.back()
+		if not await wait_for(func():return app.partner_pause,"remote pause"): return
+		other.back()
+		if not await wait_for(func():return not app.partner_pause,"remote resume"): return
 		app.ui.fingers[1]="gas"
 		if not await wait_for(func():return other.a.dist>1,"remote motion"): return
 		other.link.ws.close(4002,"test disconnect")

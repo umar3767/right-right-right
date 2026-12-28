@@ -18,6 +18,8 @@ var center=Vector2.ZERO
 var radius=86.0
 var brake
 var accel
+const SETTINGS=["lang","mode","zero","gain","dead","size","opacity","quality","scale","shake","fps","volume","haptic","reduced","music","station","effects"]
+var sliders={}
 var left=Rect2()
 var right=Rect2()
 var selected=-1
@@ -38,23 +40,9 @@ func reset():
 	zoom=1
 
 func _ready():
-	var rng=RandomNumberGenerator.new()
-	rng.seed=9123
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	for i in 3:
-		mud.append(Image.create(456,248,false,Image.FORMAT_RGBA8))
-	for y in range(0,155):
-		for x in range(0,456):
-			var dx=x-228.0
-			var dy=y-84.0
-			var a=Vector2(dx/199,dy/68).length()
-			var texture=0.049*sin(x*0.134+y*0.12)+0.048*cos(y*0.21+x*0.09)+rng.randf_range(-0.086,0.086)
-			var shade=rng.randf_range(0,0.046)+0.025*sin(x*0.032+y*0.17)+0.046*cos(Vector2(dx+64,dy-93).length()*0.38)
-			for i in 3:
-				if a+texture<0.84+i*0.13 or (absf(dy)<36+i*6 and absf(dx)<124+i*24):
-					mud[i].set_pixel(x,y,Color("49372b").lightened(shade))
-	for i in 3:
-		mud[i]=ImageTexture.create_from_image(mud[i])
+		mud.append(load("res://baked/mud%d.res"%i))
 
 func text_at(s,x,y,pt=22,col=PAPER,span=-1):
 	draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if span>0 else HORIZONTAL_ALIGNMENT_LEFT,span,pt,col)
@@ -91,6 +79,7 @@ func _draw():
 	if not app:
 		return
 	hits.clear()
+	sliders.clear()
 	area()
 	var p=app.page
 	if p!=last_page:
@@ -116,8 +105,10 @@ func _draw():
 		elif app.paused:
 			hits.clear()
 			draw_rect(Rect2(0,0,w,h),Color("10141bc9"))
-			button(t("Продолжить","Resume"),w/2-155,h/2-68,310,"pause",true)
-			button(t("В гараж","Garage"),w/2-155,h/2+4,310,"home")
+			button(t("Продолжить","Resume"),w/2-155,h/2-120,310,"pause",true)
+			button(t("Радио ","Radio ")+str(o.music*25)+"%",w/2-155,h/2-51,310,"set14")
+			button("►   "+["Transit","Mica","Shore"][o.station],w/2-155,h/2+18,310,"set15")
+			button(t("В гараж","Garage"),w/2-155,h/2+88,310,"home")
 		return
 	if p in ["settings","end"]:
 		draw_rect(Rect2(0,0,w,h),Color("111719db"))
@@ -145,6 +136,11 @@ func _draw():
 			var y=11+i%9*57
 			text_at(names[i],x,y+31,19)
 			button(vals[i],x+half-176,y,151,"set"+str(i),false,49)
+			if i in [11,14,16]:
+				var bar=Rect2(x+half-170,y,139,49)
+				sliders["set"+str(i)]=bar
+				for j in 4:
+					draw_rect(Rect2(bar.position.x+35*j,y+41,33,4),GOLD if o[SETTINGS[i]]>j else MUTED.darkened(0.62))
 		button(t("Назад","Back"),inset+half,467,half-25,"home",true,49)
 	elif p=="play":
 		label(t("СОВМЕСТНАЯ ИГРА","CO-OP"),68)
@@ -291,6 +287,16 @@ func map_view():
 	draw_rect(rect,Color("adc29b"))
 	var scale=rect.size.y/[148,116,87][app.d]*zoom
 	var q=rect.get_center()+Vector2(0,rect.size.y*0.26)+pan
+	var grid=25*scale
+	if grid>10:
+		var x=rect.position.x+fposmod(q.x-rect.position.x,grid)
+		var y=rect.position.y+fposmod(q.y-rect.position.y,grid)
+		while x<rect.end.x:
+			draw_line(Vector2(x,rect.position.y),Vector2(x,rect.end.y),Color("445c491e"),1)
+			x+=grid
+		while y<rect.end.y:
+			draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),Color("445c491e"),1)
+			y+=grid
 	for branch in [false,true]:
 		var prev
 		var stride=[2,3,5][app.d]
@@ -313,6 +319,10 @@ func map_view():
 		draw_colored_polygon(PackedVector2Array([q+Vector2(0,-11),q+Vector2(8,8),q+Vector2(0,5),q+Vector2(-8,8)]),ink)
 	hits.append([rect,"map"])
 	if big:
+		var length=10 if scale>5 else 25
+		var start=Vector2(rect.position.x+16,rect.end.y-14)
+		draw_line(start,start+Vector2.RIGHT*length*scale,ink,3)
+		text_at(str(length)+t(" м"," m"),start.x,start.y-8,16,ink)
 		for i in 4:
 			button(["−","+","◎","×"][i],rect.end.x+13,rect.position.y+i*68,58,["out","in","center","mapclose"][i])
 
@@ -356,6 +366,15 @@ func _input(e):
 				action(hits[selected][1])
 		return
 	if e is InputEventScreenDrag:
+		var key=fingers.get(e.index)
+		if sliders.has(key):
+			var rect=sliders[key]
+			var level=clampi(roundi(4*(e.position.x-rect.position.x)/rect.size.x),0,4)
+			var setting=SETTINGS[int(key.substr(3))]
+			if app.pref[setting]!=level:
+				app.pref[setting]=level
+				app.options()
+			return
 		match fingers.get(e.index):
 			"wheel":
 				wheel=clampf(wheel+e.relative.x/radius*(0.6+app.pref.gain*0.2),-1,1)
@@ -377,6 +396,8 @@ func _input(e):
 	for i in range(hits.size()-1,-1,-1):
 		if hits[i][0].has_point(p):
 			var op=hits[i][1]
+			if sliders.has(op):
+				fingers[e.index]=op
 			if op=="map" and big:
 				fingers[e.index]="pan"
 			else:
@@ -410,7 +431,7 @@ func action(op):
 		return
 	if op.begins_with("set"):
 		var i=int(op.substr(3))
-		var k=o.keys()[i]
+		var k=SETTINGS[i]
 		match i:
 			1:
 				o.mode=(o.mode+1)%3

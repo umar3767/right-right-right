@@ -9,6 +9,7 @@ var ui
 var camera=Camera3D.new()
 var sun=DirectionalLight3D.new()
 var env=Environment.new()
+var lights
 var stage
 var car
 var world
@@ -36,17 +37,30 @@ var trial=false
 var partner_pause=false
 var warning=""
 var until=0.0
-var radio
+var radio=preload("res://radio.gd").new()
 var slow=0.0
 var fallback=false
 
 func _ready():
 	saved.load("user://road.cfg")
+	var limits={lang=1,mode=2,gain=4,dead=3,size=2,opacity=3,quality=2,shake=2,scale=2,volume=4,music=4,station=2,effects=4}
 	for k in pref:
-		pref[k]=saved.get_value("options",k,pref[k])
+		var value=saved.get_value("options",k,pref[k])
+		if typeof(value)!=typeof(pref[k]):
+			continue
+		if limits.has(k) and (value<0 or value>limits[k]):
+			continue
+		if k=="fps" and value not in [30,60]:
+			continue
+		if k=="zero" and (not is_finite(value) or absf(value)>1):
+			continue
+		pref[k]=value
 	if saved.get_value("options","tilt",false) and not saved.has_section_key("options","mode"):
 		pref.mode=1
-	best=saved.get_value("records","best",0)
+	var record=saved.get_value("records","best",0)
+	best=maxi(0,record) if record is int else 0
+	add_child(radio)
+	Sound.prepare()
 	add_child(camera)
 	camera.near=0.035
 	camera.far=340
@@ -106,7 +120,7 @@ func home():
 	page="home"
 	clear_stage()
 	car.garage_set()
-	camera.fov=42
+	camera.fov=43
 	env.ambient_light_color=Color("fff1df")
 	env.background_color=Color("343239")
 	env.ambient_light_energy=0.54
@@ -138,6 +152,15 @@ func ride(k):
 	stage.add_child(world)
 	world.setup(sim.road,pref.quality)
 	car.build(false,driver)
+	lights=SpotLight3D.new()
+	lights.position=Vector3(0,0.81,-2.2)
+	lights.rotation.x=-0.052
+	lights.light_color=Color("ffeac2")
+	lights.spot_range=52
+	lights.spot_angle=32
+	lights.spot_attenuation=1.4
+	lights.spot_angle_attenuation=1.1
+	car.add_child(lights)
 	audio=Sound.new()
 	stage.add_child(audio)
 	camera.fov=68
@@ -177,12 +200,19 @@ func _notification(what):
 
 func back():
 	if page=="run":
+		if ui.big:
+			ui.action("mapclose")
+			return
 		ui.reset()
 		paused=not paused
 		if link:
 			link.send("pause",{value=paused})
+	elif page in ["code","practice"]:
+		page="play"
 	elif page!="home":
 		home()
+	else:
+		get_tree().quit()
 
 func _physics_process(dt):
 	if page!="run" or waiting or partner_pause or (link and link.lost>0):
@@ -219,6 +249,8 @@ func network(dt):
 			ui.reset()
 			waiting=true
 		return
+	if page=="run" and m.mode=="run" and m.state.tick<a.tick:
+		return
 	snap=m
 	waiting=m.wait
 	partner_pause=m.paused.size()==2 and m.paused[1-int(m.slot)]
@@ -234,6 +266,7 @@ func network(dt):
 	elif m.mode=="run":
 		if page!="run":
 			ride(int(m.state.seed))
+			paused=not focused
 			a=m.state.duplicate()
 			waiting=m.wait
 			partner_pause=m.paused[1-int(m.slot)]
@@ -250,6 +283,7 @@ func network(dt):
 
 func _process(dt):
 	elapsed+=dt
+	radio.tune(pref.station,pref.music if focused else 0)
 	for item in departing.duplicate():
 		item[0].poll()
 		if elapsed>item[1] or item[0].get_ready_state()==WebSocketPeer.STATE_CLOSED:
@@ -284,12 +318,15 @@ func _process(dt):
 		env.ambient_light_color=Color("8b98bc").lerp(Color("fff1df"),light)
 		env.ambient_light_energy=0.47+light*0.36
 		sun.light_energy=0.12+light*0.79
+		var tunnel=r.structure(floori(a.s/48))==2
+		lights.light_energy=4.8 if tunnel else 4.8*(1-light)+wet*1.25
+		lights.visible=lights.light_energy>0.25
 		if page=="run":
 			audio.mix(a,r,0 if paused or partner_pause or waiting else pref.effects*0.25)
 	else:
 		var phase=0.0 if pref.reduced else elapsed*0.24
 		camera.position=Vector3(3.62+0.32*sin(phase),1.77+0.12*cos(phase),-4.69)
-		camera.look_at(Vector3(1.2,0.84,0.81))
+		camera.look_at(Vector3(0.99,0.84,0.81))
 	if pref.fps==60 and page=="run" and not fallback and focused and not waiting and not paused:
 		slow=maxf(0,slow+(dt if dt>0.022 else -dt*1.5))
 		if slow>4:

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const url = process.env.ROAD_URL || 'wss://road-rc2-production.up.railway.app/'
+const lag = Number(process.env.ROAD_DELAY || 85)
 if (process.send) {
   let ws, session, token, code, seq=0
   process.on('message', async ({op, ...data}) => {
@@ -17,7 +18,8 @@ if (process.send) {
         else process.send(m)
       }
     } else {
-      await sleep(85)
+      const jitter = process.env.ROAD_JITTER ? [0,21,-16,9,-8][seq%5] : 0
+      await sleep(lag+jitter)
       ws.send(JSON.stringify({session,seq:++seq,op,...data}))
     }
   })
@@ -52,8 +54,16 @@ if (process.send) {
     await until(a,m=>m.mode==='run','driver start')
     await until(b,m=>m.mode==='run','start')
     assert.equal(a.state.state.seed,b.state.state.seed)
+    b.send({op:'warn',kind:'slow'})
+    await until(a,m=>m.warn==='slow','navigator call')
+    b.send({op:'pause',value:true})
+    const held=await until(a,m=>m.paused[1],'pause')
+    await sleep(400)
+    assert.equal(a.state.state.tick,held.state.tick)
+    b.send({op:'pause',value:false})
+    await until(a,m=>!m.paused[1] && m.state.tick>held.state.tick,'unpause')
     b.send({op:'drive',w:1,p:1})
-    await sleep(450)
+    await sleep(lag+450)
     assert.equal(a.state.state.dist,0)
     for(let i=0;i<7;i++){a.send({op:'drive',w:0,p:1});await sleep(80)}
     await until(b,m=>m.state.dist>0.3,'movement')
@@ -68,7 +78,7 @@ if (process.send) {
     assert.equal(b.state.state.seed,stop.state.seed)
     a.send({op:'leave'})
     await until(b,m=>m.error==='closed','cleanup')
-    console.log('PASS separate clients, 85ms command delay, role isolation, third denied, motion, disconnect, freeze, resume, cleanup')
+    console.log('PASS separate clients, command delay ms',lag,'jitter',Boolean(process.env.ROAD_JITTER),'role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup')
   } finally {
     for (const c of children) c.kill()
   }

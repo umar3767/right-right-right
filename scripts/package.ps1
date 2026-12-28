@@ -29,6 +29,8 @@ export/android/debug_keystore_user = "androiddebugkey"
 export/android/debug_keystore_pass = "android"
 "@
 [IO.File]::WriteAllText("$profileDir/editor_settings-4.8.tres",$config.Replace('\','/'))
+& $godot --headless --path game --script ../scripts/bake.gd
+if ($LASTEXITCODE) { throw "Asset bake failed" }
 & $godot --headless --path game --import
 if ($LASTEXITCODE) { throw "Import failed" }
 & $godot --headless --path game --export-debug Android $apk

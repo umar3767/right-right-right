@@ -13,11 +13,13 @@ const VERGE=["a39880","8d8b80","c4a677","e0e7e9","937957","adab99"]
 var spare=[]
 var worker=Thread.new()
 var building=null
+var detail=1
 
 func setup(r,quality):
 	road=r
+	detail=quality
 	reach=4+quality
-	stream(0,true)
+	stream(0)
 
 func stream(s,immediate=false):
 	var index=floori(s/48)
@@ -27,12 +29,13 @@ func stream(s,immediate=false):
 			chunks[k].visible=false
 			spare.append(chunks[k])
 			chunks.erase(k)
-	if building!=null and (not worker.is_alive() or abs(building-index)<=1):
+	if building!=null and (immediate or not worker.is_alive() or abs(building-index)<=1):
 		var data=worker.wait_to_finish()
 		if building>=index-2 and building<=index+reach:
 			chunks[building]=install(data)
 		building=null
-	for i in range(index-2,index+reach+1):
+	# Fill the forward horizon before the unused second rear chunk.
+	for i in range(index-1,index+reach+1)+[index-2]:
 		if not chunks.has(i):
 			if immediate or abs(i-index)<=1:
 				chunks[i]=install(make_chunk(i))
@@ -63,10 +66,17 @@ func ribbon(m,i,t,left,right,h,col,branch=false):
 		var swap=left
 		left=right
 		right=swap
-	m.face(point(i,t,left,h,branch),point(i,t,right,h,branch),point(i,t+2,right,h,branch),point(i,t+2,left,h,branch),col)
+	var line=m.lines[int(branch)]
+	var a=line[t/2]
+	var b=line[t/2+1]
+	m.face(a+Vector3(left,h,0),a+Vector3(right,h,0),b+Vector3(right,h,0),b+Vector3(left,h,0),col)
 
 func make_chunk(i):
 	var m=Batch.new()
+	for j in range(0,49,2):
+		var p=point(i,j,0,0)
+		m.lines[0].append(p)
+		m.lines[1].append(p+Vector3.RIGHT*road.fork(i*48+j))
 	var b=road.region(i*48+24)
 	var structure=road.structure(i)
 	var barrier=road.barrier(i)
@@ -84,6 +94,10 @@ func make_chunk(i):
 			var extra=road.fork(s)*side>0
 			if structure==0:
 				bank(m,i,t,side,ground)
+			elif structure==1:
+				var beam=point(i,t,side*5.72,-0.05)
+				var end=point(i,t+2,side*5.72,-0.05)
+				m.face(beam,end,end+Vector3.DOWN*0.86,beam+Vector3.DOWN*0.86,"777473")
 			for branch in [false,true]:
 				if branch and absf(road.fork(s+1))<0.001:
 					continue
@@ -131,7 +145,13 @@ func make_chunk(i):
 		if b==5 and side==1:
 			continue
 		if b==1 or (b==5 and j%4==0):
-			stone(m,p,3.4*f,10*f,"716963")
+			if j%3==1:
+				pine(m,p,f,b,n)
+			else:
+				var h=(5+road.noise(n+831)*8)*f
+				stone(m,p,3.4*f,h,"716963")
+				if h>10:
+					stone(m,p+Vector3.UP*h*0.66,2.53*f,0.23*h,"60694b")
 		elif b==4 and j%5==0:
 			house(m,p,f)
 		elif b==2:
@@ -143,18 +163,38 @@ func make_chunk(i):
 			else:
 				stone(m,p,f,1.2*f,"ac6844")
 		else:
-			var top=p+Vector3(0.22*f,4.7*f,0)
-			m.rod(p-Vector3.UP,top,0.24*f,0.1*f,"584737",5)
 			if b in [0,3]:
-				for k in 3:
-					var base=p+Vector3.UP*(1.7+k*1.4)*f
-					m.rod(base,base+Vector3.UP*3.4*f,(1.8-0.29*k)*f,0.03,Color(LEAF[b]).lightened(k*0.08),6)
-					if b==3:
-						m.rod(base+Vector3.UP*f,base+Vector3.UP*3.5*f,(1.4-0.22*k)*f,0.04,"e2eeee",6)
+				pine(m,p,f,b,n)
 			else:
+				var top=p+Vector3(0.22*f,4.7*f,0)
+				m.rod(p-Vector3.UP,top,0.24*f,0.1*f,"584737",5)
 				stone(m,top,2.2*f,2.8*f,LEAF[b])
 		var g=point(i,t,side*(5.4+road.noise(n+872)*1.9),-0.1,branch)
-		m.rod(g,g+Vector3(0.19,f*0.52,0),0.26,0.02,LEAF[b],4)
+		for leaf in [-1,0,1]:
+			var foot=g+Vector3.RIGHT*leaf*0.14
+			var peak=foot+Vector3(leaf*0.13,f*(0.26+road.noise(n+leaf)*0.24),0)
+			m.face(foot-Vector3.RIGHT*0.12,foot+Vector3.RIGHT*0.12,peak,peak,Color(LEAF[b]).lightened(0.1*abs(leaf)))
+	if not structure:
+		for j in 26+detail*9:
+			var n=i*133+j
+			var side=1 if j%2 else -1
+			var t=road.noise(n+441)*48
+			var type=road.region(i*48+t,road.noise(n+848))
+			if type in [0,3] or (type==1 and j%3==0):
+				var p=ridge(i,t,side,24+road.noise(n+874)*22)
+				var col=Color(LEAF[type]).darkened(road.noise(n+752)*0.25)
+				var top=p+Vector3.UP*(7+road.noise(n+43)*11)
+				for axis in [Vector3.RIGHT,Vector3.BACK]:
+					m.face(p-axis*3-Vector3.UP*4,p+axis*3-Vector3.UP*4,top,top,col)
+		if road.region(i*48+24)==4:
+			for side in [-1,1]:
+				for j in range(0,48,4):
+					var branch=road.fork(i*48+j)*side>0
+					var a=point(i,j,side*7.25,0,branch)
+					var b2=point(i,j+4,side*7.25,0,road.fork(i*48+j+4)*side>0)
+					m.box(a.x,a.y+0.5,a.z,0.115,1.1,0.115,"635548")
+					for height in [0.44,0.85]:
+						m.rod(a+Vector3.UP*height,b2+Vector3.UP*height,0.05,0.05,"97826a",4)
 	for t in [0,12,24,36]:
 		for side in [-1,1]:
 			var branch=road.fork(i*48+t)*side>0
@@ -175,12 +215,34 @@ func make_chunk(i):
 		stone(m,Vector3(rock.x,road.height(rock.y),-24),0.86,1.18,"78655a")
 	return m
 
+func pine(m,p,f,b,n):
+	var crown=Color(LEAF[b]).darkened(road.noise(n+129)*0.27)
+	m.rod(p-Vector3.UP,p+Vector3.UP*4.5*f,0.235*f,0.12*f,"483f36",5)
+	for k in 3:
+		var base=p+Vector3.UP*(1.47+k*1.51)*f
+		var tip=base+Vector3(0.11,3.5*f,0)
+		var radius=(2.26-0.37*k)*f
+		if detail==0:
+			m.rod(base,tip,radius,0.03,crown.lightened(0.05*k),5)
+		else:
+			for j in 8:
+				var corners=[]
+				for h in [j,j+1]:
+					var theta=h*PI/4+k*0.45
+					var len=radius*(0.86+road.noise(n+h%8)*0.28)
+					corners.append(base+Vector3(cos(theta)*len,0.47*(h%2),sin(theta)*len))
+				m.face(corners[0],corners[1],tip,tip,crown.lightened(k*0.045))
+		if b==3:
+			m.rod(base+Vector3.UP*f,tip+Vector3.UP*0.2,radius*0.74,0.03,"d4e3ea",6)
+
 func stone(m,p,w,h,col):
 	m.rod(p,p+Vector3(0.1,h*0.66,0),w,w*0.78,col,6)
 	m.rod(p+Vector3(0.1,h*0.66,0),p+Vector3(w*0.3,h,0),w*0.78,w*0.38,Color(col).lightened(0.08),6)
 
 func house(m,p,f):
-	m.box(p.x,p.y+1.6,p.z,5,3.5,4,"e1ca9f")
+	m.box(p.x,p.y+1.3,p.z,5,4,4,"e1ca9f")
+	m.box(p.x-1.38,p.y+3.92,p.z-0.63,0.42,1.64,0.42,"885547")
+	m.box(p.x,p.y+1.22,p.z+2.01,0.87,2.45,0.06,"735343")
 	m.loft([[p.x,p.y+3.3,p.z,5.8,4.7],[p.x,p.y+4.0+f,p.z,0.15,4.7]],"874835")
 	for side in [-1,1]:
 		m.box(p.x+side*2.51,p.y+1.8,p.z,0.05,1.1,1.1,"38434a")
