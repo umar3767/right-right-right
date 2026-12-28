@@ -1,11 +1,11 @@
 # Project-local development skills
 
-Codex can discover skill manifests under `.agents/skills/<name>/SKILL.md`. Use skills on demand; load only the manifest and specific references needed for the current task. Do not run a bulk installer or scan all 82 upstream skills. The project requirements in AGENTS.md override any generic advice, including no paid services and no approval pauses unless truly blocked. Read a helper script before executing it; use it only on this project. Network/backend examples use different transports: for this game retain the explicit WSS architecture and server authority from AGENTS.md. Compatibility renderer constraints take priority. Cross-references to uninstalled optional skills (if any) are not dependencies; skip unavailable optional checks or implement equivalent project-local checks. The formerly optional godot-nodes-scenes checker is now included; use it when checking resource references. Example image filenames are illustrative, not included assets.
+Codex can discover skill manifests under `.agents/skills/<name>/SKILL.md`. Use skills on demand; load only the manifest and specific references needed for the current task. Do not run a bulk installer or scan all 82 upstream skills. The project requirements in AGENTS.md override any generic advice, including no paid services and no approval pauses unless truly blocked. Read a helper script before executing it; use it only on this project. Network/backend examples use different transports: for this game retain the explicit WSS architecture and server authority from OVERHAUL.md. Compatibility renderer constraints take priority. Cross-references to uninstalled optional skills (if any) are not dependencies; skip unavailable optional checks or implement equivalent project-local checks. The formerly optional godot-nodes-scenes checker is now included; use it when checking resource references. Example image filenames are illustrative, not included assets.
 
 | Skill | Load when |
 |---|---|
 | godot-3d-essentials | Cameras, scene, environment and light |
-| godot-shaders | Pixelated PS1 materials, windshield effects, compile check |
+| godot-shaders | Restrained PS2-era materials, windshield effects, compile check |
 | godot-physics | Vehicle bodies, collision layers and crash checks |
 | godot-multiplayer | Authoritative rooms, RPC, sync and reconnect |
 | godot-ui-control | Touch controls, layout, safe area |
