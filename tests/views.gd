@@ -13,6 +13,12 @@ func shot(key):
 	if im.save_png(dir+key+".png")!=OK:
 		printerr("FAIL screenshot ",key)
 		quit(1)
+	if "--docs" in OS.get_cmdline_user_args():
+		var docs=ProjectSettings.globalize_path("res://../docs/rc2/")
+		DirAccess.make_dir_recursive_absolute(docs)
+		if im.save_jpg(docs+key+".jpg",0.87)!=OK:
+			printerr("FAIL docs ",key)
+			quit(1)
 	print(key," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," memory=",OS.get_static_memory_usage())
 
 func run():
@@ -94,4 +100,7 @@ func run():
 	app.a.reason="crash"
 	app.end()
 	await shot("results")
+	app.queue_free()
+	for j in 10:
+		await process_frame
 	quit()

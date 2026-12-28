@@ -98,6 +98,16 @@ func run():
 	app.ui.action("warn3")
 	check(app.warning=="stop","manual practice call")
 	app.home()
+	var offline=preload("res://link.gd").new()
+	offline.endpoint="ws://127.0.0.1:1/"
+	offline.start("create","")
+	var failure={}
+	for frame in 75:
+		failure=offline.poll(0.1)
+		if failure.has("error"):
+			break
+		await process_frame
+	check(failure.get("error")=="network","offline failure")
 	if "--online" in OS.get_cmdline_user_args():
 		other=load("res://main.tscn").instantiate()
 		root.add_child(other)

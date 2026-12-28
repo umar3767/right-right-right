@@ -60,7 +60,6 @@ func _ready():
 	var record=saved.get_value("records","best",0)
 	best=maxi(0,record) if record is int else 0
 	add_child(radio)
-	Sound.prepare()
 	add_child(camera)
 	camera.near=0.035
 	camera.far=340
@@ -80,6 +79,14 @@ func _ready():
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	options()
 	home()
+
+func _exit_tree():
+	if radio:
+		radio.stop()
+	if link:
+		link.send("leave")
+		link.ws.poll()
+		link.ws.close()
 
 func options():
 	fallback=false

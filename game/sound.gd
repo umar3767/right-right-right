@@ -2,23 +2,20 @@ extends Node
 var players=[]
 var gear=1
 var hit=0
-static var bank=[]
-
-static func prepare():
-	if bank.is_empty():
-		for k in 9:
-			bank.append(load("res://baked/fx%d.res"%k))
-
 func _ready():
-	prepare()
-	for k in bank.size():
+	for k in 9:
 		var p=AudioStreamPlayer.new()
-		p.stream=bank[k]
+		p.stream=load("res://baked/fx%d.res"%k)
 		p.volume_db=-80
 		add_child(p)
 		players.append(p)
 		if k not in [3,7]:
 			p.play()
+
+func _exit_tree():
+	for player in players:
+		player.stop()
+	players.clear()
 
 func mix(a,road,volume):
 	var speed=absf(a.v)

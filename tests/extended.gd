@@ -27,6 +27,10 @@ func run():
 				var road=Road.new(seed_id,biome,level)
 				var replica=Road.new(seed_id,biome,level)
 				check(road.region(0)==biome and road.route.size()==6,"spawn")
+				var sample=Drive.new(seed_id,biome,level)
+				for j in 240:
+					follow(sample)
+				check(not sample.state.over and sample.state.damage==0 and sample.state.dist>16,"spawn traversal")
 				var seen={}
 				for j in 6:
 					var s=Road.ZONE*j
@@ -80,7 +84,26 @@ func standard_transitions(table):
 				return false
 	return true
 
+func follow(car):
+	var a=car.state
+	var target=atan((car.road.x(a.s+8)-a.x)/8)
+	car.control(clampf((target-a.yaw)*3,-1,1),1 if a.v<10 else 0)
+	car.step(DT)
+
+func at_frame_rate(fps):
+	var car=Drive.new(417,2,2)
+	var accumulator=0
+	# Integer clock avoids a rounding-dependent final tick.
+	for frame in 60*fps:
+		accumulator+=60
+		while accumulator>=fps:
+			follow(car)
+			accumulator-=fps
+	return car.state
+
 func physics():
+	var baseline=at_frame_rate(60)
+	check(baseline.tick==3600 and baseline==at_frame_rate(30) and baseline==at_frame_rate(144),"render independence")
 	for k in 3:
 		check(Road.GRIP[k]>Road.GRIP[k+1],"surface order")
 	var car=Drive.new(11,0,1)

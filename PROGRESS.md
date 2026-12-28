@@ -14,3 +14,6 @@ Server 19ab029 on isolated trial road-rc2, v2 WSS Node and Godot clients passed.
 
 ## Integration
 b33a8e0 CI passed. Found native AudioTrack crash during first long WAV loop on AVD. Moved synthesis and masks to scripts/bake.gd, radio to Vorbis. Retest on RRR35 Android 15 with Node peer passed WSS motion, practice, Home and hot return paused. Client now validates decoded snapshots, with regression for JSON number conversion. Extended 189693/0, WSS Godot passed, long 12021 m / 7 chunks / +4263056 B. Local 50/150/300 ms command lag with jitter and malformed frames passed separately. Longer render session in progress. Next final visual checks, build, APK acceptance and RC.
+
+## Acceptance candidate
+a680396 clean CI 52322299262 passed. Explicit audio cleanup and frame drain for shutdown, 1800 sampled starting drives and fixed-step replay at 30/60/144 added. Extended 191494/0. Final local arm64 APK SHA256 12962df7bff1751998e3b6c43d40719cade9bffd0eca8c38cc96d6cae1cc7ad2. Clean install RRR35 read-only copy and Android WSS passed. core 75623/0, long 12021 m, client local/WSS and Node passed. 29 Godot views per aspect, 1200×540 saved under docs/rc2. Next complete sustained run, repeat isolated profile and release only as RC without physical device acceptance.
