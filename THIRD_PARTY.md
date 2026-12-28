@@ -65,3 +65,9 @@
 | `skills/godot/godot-audio/references/buses-and-effects.md` | `a7c298158b0d51c027a4ee657cc2c5ab9c6a2fb8` |
 
 Add any additional runtime dependency or licensed asset here before release.
+
+## Runtime and build
+
+- [Godot 4.8 stable](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and corresponding export templates, [MIT license and notices](https://godotengine.org/license/). Godot Engine copyright 2014–present Godot Engine contributors and 2007–2014 Juan Linietsky, Ariel Manzur. Bundled dependencies and font notices are listed in the [engine copyright file](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt).
+- Server container uses [Debian bookworm](https://www.debian.org/legal/licenses/) and its packaged [nginx](https://nginx.org/LICENSE), tools and libraries. Installed package notices remain under /usr/share/doc in the image.
+- Android SDK, OpenJDK and Node.js are development tools. No add-on packages, external art, voice, music, tracker or ad SDK was added. The game creates geometry, the windshield mask, material texture and WAV data procedurally. The launcher icon is original SVG.

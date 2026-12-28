@@ -1,10 +1,14 @@
-# Cloud build and phone delivery
+# Проверенная среда
 
-The owner uses Codex chat on Android. The development tools run on the Codex cloud worker or GitHub Actions, not on their phone. Repository-local skills are already available; the external tools are not yet verified in the future Codex worker.
+| Компонент | Версия и применение |
+|---|---|
+| Godot | 4.8.stable.official.6b1d9928d, Compatibility |
+| Экспорт | Android templates 4.8.stable, штатный APK без Gradle |
+| Java | Microsoft JDK 17.0.21.1+2 на Windows, JDK 17 на GitHub |
+| SDK | android-36, platform-tools с ADB, Build Tools 36.0.0 и 36.1.0 |
+| Node | 24, встроенный WebSocket для интеграционного теста |
+| Эмулятор | Android Emulator 37.3.10, WHPX, Google APIs API 35 x86_64 rev 9 |
 
-1. In the worker run `bash scripts/check-toolchain.sh`. Record detected versions and missing tools; do not repeat installation where tools exist. Choose and pin a stable Godot 4.x release (prefer the skills' 4.8 baseline if officially available and compatible). Use exactly matching official export templates. Use Blender background/CLI for original mesh assets where appropriate; use Godot procedural geometry when a DCC is inaccessible. FFmpeg is useful for sound conversion, not required for a working renderer.
-2. Build Android using JDK and Android SDK versions required by that Godot release, as documented in https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html . Verify platform tools/adb, build-tools/apksigner, SDK paths, template paths, ARM64 export preset. Install only missing dependencies using verified official release downloads or trusted package repositories and record versions. Do not run downloaded unreviewed install scripts or disable TLS checks. Keep SDK caches and binaries out of git.
-3. If cloud network or permissions restrict tool installation, implement a version-pinned GitHub Actions workflow on a runner that can install the official dependencies, import and test project, export APK, verify APK with apksigner and publish the artifact/release. Do not mark a workflow as passed until green on the actual commit. If network/account access blocks Railway/public WSS deployment, provide Dockerfile/self-host instructions and report the blocker explicitly; no spending.
-4. Produce an installable ARM64 APK and a direct verified GitHub release-asset URL. If a persistent release signing key is absent, use a development build and clearly label signing/update limitations; never commit keys. ADB/device runs only if available; actual two-phone, separate-network multiplayer, controls, sensor, performance, and stability tests need physical acceptance by the owner if not accessible. No desktop is necessary to download the result onto the Android phone.
+Windows-скрипты ожидают Godot, Android и Java в $HOME/GameDev. Диагностика bash scripts/check-toolchain.sh ориентируется на PATH, поэтому дополнительно проверяйте точные пути в scripts/package.ps1. Редактор требует наличия 36.1.0 даже при доступных 36.0.0. Существующие инструменты и шаблоны используются повторно. Установленные Blender и FFmpeg для процедурных моделей и синтеза звука не требуются.
 
-Reference: https://developers.openai.com/training/courses/admin/admin-work (cloud tools, permissions and repositories). The user must select the correct repository and branch in Codex; this document does not grant extra network access or configure cloud environments by itself.
+В CI scripts/engine.sh и scripts/android.sh проверяют Linux-редактор и шаблоны по контрольным суммам официального выпуска. Запускайте scripts/android.sh только в одноразовом окружении CI, так как он создаёт профиль настроек и временный ключ. В Windows профиль изолирован в build/.

@@ -1,13 +1,54 @@
 # Right! Right! Right!
 
-Original two-player Android driving game with retro PS1-inspired 3D visuals.
+Двое едут в одном хетчбэке. Водитель почти не видит дорогу из-за грязи и управляет машиной. Штурман видит дорогу и карту. Общайтесь по внешней связи. Аккаунт, микрофон и встроенный чат не нужны.
 
-## Development
+[Скачать сборку для Android ARM64](https://github.com/umar3767/right-right-right/releases) · [Проверки и ограничения](STATUS.md) · [Лицензии](THIRD_PARTY.md)
 
-Read [AGENTS.md](AGENTS.md) for complete requirements, art direction, architecture, acceptance tests and release criteria. Development is one continuous task from initial implementation through verified APK release.
+## Первый заезд
 
-Stack: Godot 4, Compatibility renderer, Android ARM64, online private two-player sessions.
+1. Установите один и тот же APK на два телефона. Сборки с разными временными ключами не обновляются поверх друг друга. Удаление приложения стирает локальные рекорды.
+2. Откройте «Играть» → «Создать комнату». Передайте шестизначный код напарнику. Он выбирает «Войти по коду».
+3. Владелец комнаты выбирает локацию, сложность и роли, нажимая на соответствующие строки. Оба подтверждают готовность, владелец начинает заезд.
+4. Водитель ведёт руль пальцем, удерживает «+» для газа и «− / R» для тормоза. После остановки удержание тормоза включает задний ход. В настройках можно выбрать наклон и задать нейтраль в удобном положении телефона.
+5. Штурман нажимает на экран прибора. Карту можно перемещать пальцем, менять масштаб кнопками и вернуть к машине кнопкой с кругом. Обсуждайте повороты заранее.
+6. Меню паузы на одном устройстве отключает его ввод. В сетевом режиме машина продолжает движение. При потере связи сервер замораживает заезд на 30 секунд. Выход в гараж закрывает комнату для обоих.
 
-**Status:** repository initialized; game implementation, server deployment, CI and APK release are pending.
+В «Обучении» доступны оба места, все локации и сложности без подключения. На месте штурмана машину ведёт автоматика. Рекорды записываются только по результатам сетевой игры. Язык переключается в настройках.
 
-No concept art is included. Final game assets must be original or appropriately licensed; actual gameplay previews must come from the running game.
+## Разработка
+
+Откройте game/project.godot в Godot 4.8 stable с Compatibility. Команды выполняются из корня репозитория. На Windows скрипт scripts/local.ps1 ищет установленный редактор в GameDev в профиле пользователя.
+
+```sh
+godot --headless --path game --import
+godot --path game
+godot --headless --path game --script ../tests/core.gd
+godot --headless --path game --script ../tests/long.gd
+godot --headless --path game --script ../tests/client.gd -- --online
+godot --path game --resolution 1152x540 --script ../tests/views.gd
+godot --path game --resolution 1152x540 --script ../tests/bench.gd
+node tests/online.mjs
+```
+
+Два последних сетевых теста с подключением к серверу используют рабочий WSS. Для проверки только на локальном сервере выполните bash scripts/test.sh с Node 24 и Godot в PATH. Изображения и логи создаются в build/. Режим --online нужен для реального соединения клиента Godot.
+
+## Сервер
+
+```sh
+godot --headless --path game --script ../server/main.gd
+# В другом терминале
+ROAD_URL=ws://127.0.0.1:9080 node tests/online.mjs
+# Либо через Docker
+docker build -t rrr-road .
+docker run --rm -p 8080:8080 -e PORT=8080 rrr-road
+```
+
+В Docker nginx слушает PORT и передаёт WebSocket на внутренний порт 9080. GET /health проверяет входной HTTP-сервис. Проверяйте игру дополнительно через tests/online.mjs. Для публикации подключите TLS reverse proxy с WebSocket Upgrade и укажите свой адрес wss в game/link.gd перед экспортом. Проброс портов на телефонах не нужен. Railway работает на пробной квоте, доступность после её исчерпания не гарантируется.
+
+Сервер хранит комнаты в оперативной памяти одного процесса. Перезапуск завершает все заезды. Протокол v1 передаёт JSON по WSS, секреты идут внутри сообщений. Симуляция работает с частотой 60 Гц, полные снимки отправляются с частотой 20 Гц. Код входа случаен. После восстановления соединения токены меняются. Сервер проверяет роль, порядковый номер, допустимые значения и частоту команд. Повторно запустить заезд может только хозяин после двух подтверждений готовности.
+
+## Сборка
+
+Windows с установленными инструментами из GameDev — powershell.exe -NoProfile -File scripts/package.ps1. Скрипт использует отдельный профиль сборки и сохраняет локальный ключ разработки в игнорируемой папке build/export-profile. APK попадает в build/RightRightRight.apk. Не публикуйте каталог профиля.
+
+GitHub Actions выполняет тесты на чистой Ubuntu, сверяет SHA-256 движка и шаблонов, собирает APK, проверяет подпись, ABI и разрешения. Публикация предварительной версии запускается тегом v* или одобренным коммитом выпуска с RELEASE_VERSION. Без постоянного ключа каждый новый runner создаёт свою подпись разработки. Не используйте эту схему для обновлений магазина.
