@@ -31,4 +31,5 @@ for delay in 50 150 300; do
   ROAD_JITTER=1 ROAD_DELAY=$delay ROAD_URL=ws://127.0.0.1:9080 node tests/online.mjs
 done
 node tests/frames.mjs
+node tests/expiry.mjs
 if grep -E '(SCRIPT ERROR|^ERROR:)' build/server.log; then exit 1; fi

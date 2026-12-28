@@ -23,3 +23,6 @@ CI 52323992430 passed. Found paused captures, rejected resumes during stale conn
 
 ## 4fd4d10 and settings regression
 Clean CI 52369162935 passed. Deployed only road-rc2 from 4fd4d10. Real WSS two-peer result at 497 m, swap, restart and movement passed. Android uncovered a settings command prefix collision. Corrected it, now exercising menu targets in client and view tests. Local build a0b87a03… passed RRR35 settings, simulated tilt, restart persistence and WSS with Home for 12.5 s, frozen simulation, reconnect and explicit resume. Core 75,623/0, extended 191,530/0, long 12,021 m, offline and online Godot clients passed. Next check the clean runner and sustained profile before the gated prerelease.
+
+## b6e28b0 test coverage
+Validated the actual server timeout on loopback. The room was still frozen after 28.5 s, closed at 30.019 s and rejected the old token. Added this test to CI. The first clean runner spent over seven minutes in Engine and tests. Monitor both runs before publishing. No gameplay changes.
