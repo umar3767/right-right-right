@@ -30,6 +30,18 @@ func wait_for(test,label):
 func run():
 	app=load("res://main.tscn").instantiate()
 	root.add_child(app)
+	var lang=app.pref.lang
+	app.ui.hits=[[Rect2(48,306,338,55),"settings"]]
+	app.ui.last_page="home"
+	touch(0,Vector2(204,338),true)
+	touch(0,Vector2(204,338),false)
+	check(app.page=="settings" and app.pref.lang==lang,"open settings without toggling language")
+	app.ui.action("set0")
+	check(app.pref.lang!=lang and app.page=="settings","language setting")
+	app.ui.action("set0")
+	app.back()
+	check(app.page=="home" and app.pref.lang==lang,"settings back")
+	app.ui.last_page=""
 	app.pref.mode=0
 	app.pref.gain=2
 	app.driver=true

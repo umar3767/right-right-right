@@ -436,7 +436,7 @@ func action(op):
 			app.warning=kind
 			app.until=app.elapsed+2
 		return
-	if op.begins_with("set"):
+	if op.begins_with("set") and op.substr(3).is_valid_int():
 		var i=int(op.substr(3))
 		var k=SETTINGS[i]
 		match i:

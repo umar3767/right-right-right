@@ -32,7 +32,7 @@ try {
   }
   await tap(325,370)
   await until(()=>state?.ready?.length===2,'Android join')
-  console.log('Android joined production WSS')
+  console.log('Android joined v2 WSS')
   send('ready')
   await delay(2500)
   await tap(190,300)
@@ -49,6 +49,26 @@ try {
   await delay(3000)
   adb('shell','screencap','-p','/data/local/tmp/ride.png')
   adb('pull','/data/local/tmp/ride.png','build/android-ride.png')
+  if(process.argv.includes('--resume')){
+    await tap(80,428)
+    await until(()=>state.warn==='left','navigator message')
+    const pid=adb('shell','pidof','games.rrr.right').trim()
+    adb('shell','input','keyevent','HOME')
+    await until(()=>state.paused?.[1] || state.wait,'background pause')
+    const tick=state.state.tick
+    await delay(12500)
+    assert.equal(state.state.tick,tick)
+    const disconnected=state.wait
+    adb('shell','am','start','-W','-n','games.rrr.right/com.godot.game.GodotAppLauncher')
+    await until(()=>!state.wait && state.paused?.[1],'return paused')
+    assert.equal(adb('shell','pidof','games.rrr.right').trim(),pid)
+    await delay(1800)
+    adb('shell','screencap','-p','/data/local/tmp/return.png')
+    adb('pull','/data/local/tmp/return.png','build/android-return.png')
+    await tap(600,176)
+    await until(()=>!state.paused[1] && state.state.tick>tick,'resume shared run')
+    console.log('PASS manual warning, Home, frozen tick, same process, resume. Socket dropped:',disconnected)
+  }
   await delay(3000)
   send('leave')
   await until(()=>state.error==='closed','room cleanup')

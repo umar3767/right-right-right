@@ -3,6 +3,18 @@ var app
 func _initialize():
 	run.call_deferred()
 
+func tap(op):
+	for hit in app.ui.hits:
+		if hit[1]==op:
+			for down in [true,false]:
+				var event=InputEventScreenTouch.new()
+				event.position=hit[0].get_center()
+				event.pressed=down
+				app.ui._input(event)
+			return
+	printerr("FAIL no target ",op," in ",app.page)
+	quit(1)
+
 func shot(key):
 	for i in 8:
 		if app.page=="run":
@@ -37,14 +49,32 @@ func run():
 	app.pref.fps=30
 	app.set_physics_process(false)
 	await shot("garage")
-	for page in ["play","practice","code","records","error","connect"]:
+	tap("settings")
+	if app.page!="settings" or app.pref.lang!=0:
+		printerr("FAIL settings entry")
+		quit(1)
+		return
+	await shot("settings")
+	tap("set0")
+	await shot("english")
+	tap("set0")
+	tap("home")
+	for page in ["records","home","play","practice","play","code"]:
+		if app.page!=page:
+			await RenderingServer.frame_post_draw
+			if page=="play" and app.page=="practice":
+				app.back()
+			else:
+				tap(page)
+		if app.page!=page:
+			printerr("FAIL page ",page)
+			quit(1)
+			return
+		if page!="home":
+			await shot(page)
+	for page in ["error","connect"]:
 		app.page=page
 		await shot(page)
-	app.page="settings"
-	await shot("settings")
-	app.pref.lang=1
-	await shot("english")
-	app.pref.lang=0
 	app.page="lobby"
 	app.snap={ready=[false,true],code="123456",slot=0}
 	await shot("lobby")
