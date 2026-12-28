@@ -29,3 +29,6 @@ Validated the actual server timeout on loopback. The room was still frozen after
 
 ## 52ce7e2 release gate
 Both CI runs passed, including 52371878929 with room expiry. Sustained run 1,800 s / 18,057 m / 7 chunks / 5 frames >50 ms. Six uncapped runs passed after allowing the audio mixer 250 ms to drain on benchmark exit. See docs/soak-rc1.txt and STATUS.md. Server and client code unchanged. Publish only v0.2.0-rc1 with signature and device limitations. Check the download, signature, hash, install and WSS after publication.
+
+## ff61e56 published
+v0.2.0-rc1, Actions 52373212419 passed. Verified public download 28,355,827 bytes, SHA256 272a12fc3419a4921aa1a6e955196939f558cafa2caff37b7108b87b3cf37361. Verified v2/v3, manifest, clean install, cold launch, WSS join and motion, warning, Home, reconnect and resume, settings and practice throttle on RRR35. STATUS.md includes Android captures. Physical Redmi, thermal, haptic, call and separate-network checks remain open before a stable release. No changes to main or the v0.1 tag.
