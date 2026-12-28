@@ -61,5 +61,30 @@ func _initialize():
 	for i in 90:
 		sim.step(1.0/60)
 	check(sim.state.s<0 and sim.state.dist==0)
+	var slide=Drive.new(4,0,0)
+	slide.state.v=32
+	slide.state.wheel=1
+	slide.control(1,1)
+	for i in 26:
+		slide.state.x=slide.road.x(slide.state.s)+4.2
+		slide.step(1.0/60)
+	check(slide.state.over and absf(slide.state.roll)>0.78)
+	var ttl=Rooms.new()
+	check(ttl.enter(7,"b",{op="create",ver=1})=="")
+	var stale=ttl.users[7].code
+	ttl.advance(601)
+	check(ttl.enter(8,"b",{op="join",code=stale,ver=1})=="code")
+	check(ttl.enter(9,"b",{op="create",ver=0})=="version")
+	var off=Drive.new(6,3,1)
+	off.state.x+=6.5
+	off.step(0.1)
+	check(not off.state.over)
+	off.step(0.35)
+	check(off.state.over)
+	var safe=Drive.new(6,3,1)
+	safe.state.s=100
+	safe.state.x=safe.road.x(100)
+	safe.step(0.1)
+	check(safe.state.dist==0)
 	print("core checks=",checks," failures=",failures)
 	quit(int(failures>0))

@@ -8,6 +8,7 @@ var chunks={}
 var origin=0
 var reach=5
 
+var spare=[]
 var worker=Thread.new()
 var building=null
 
@@ -21,22 +22,31 @@ func stream(s,immediate=false):
 	origin=index*48
 	for k in chunks.keys():
 		if k<index-2 or k>index+reach:
-			chunks[k].queue_free()
+			chunks[k].visible=false
+			spare.append(chunks[k])
 			chunks.erase(k)
 	if building!=null and (not worker.is_alive() or abs(building-index)<=1):
 		var data=worker.wait_to_finish()
 		if building>=index-2 and building<=index+reach:
-			chunks[building]=data.put(self)
+			chunks[building]=install(data)
 		building=null
 	for i in range(index-2,index+reach+1):
 		if not chunks.has(i):
 			if immediate or abs(i-index)<=1:
-				chunks[i]=make_chunk(i).put(self)
+				chunks[i]=install(make_chunk(i))
 			elif building==null:
 				building=i
 				worker.start(make_chunk.bind(i))
 		if chunks.has(i):
 			chunks[i].position.z=origin-i*48
+
+func install(batch):
+	if spare.is_empty():
+		return batch.put(self)
+	var node=spare.pop_back()
+	node.mesh=batch.st.commit()
+	node.visible=true
+	return node
 
 func _exit_tree():
 	if worker.is_started():

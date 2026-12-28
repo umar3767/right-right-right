@@ -95,6 +95,7 @@ func home():
 	clear_stage()
 	car.garage_set()
 	camera.fov=42
+	env.ambient_light_color=Color("fff1df")
 	env.background_color=Color("343239")
 	env.ambient_light_energy=0.54
 	env.fog_density=0.028
@@ -232,12 +233,13 @@ func _process(dt):
 		network(dt)
 	if page in ["run","end"]:
 		if page=="run" and link and snap.has("state"):
-			for key in ["s","x","v","yaw","wheel"]:
-				a[key]=lerpf(a[key],snap.state[key],1-exp(-18*dt))
+			for key in ["s","x","v","yaw","wheel","roll"]:
+				a[key]=lerpf(a.get(key,0.0),snap.state.get(key,0.0),1-exp(-18*dt))
 		var r=sim.road
 		world.stream(a.s)
 		world.position=Vector3(-a.x,-r.height(a.s),a.s-world.origin)
 		car.rotation.y=-a.yaw
+		car.rotation.z=a.get("roll",0.0)
 		car.rotation.x=atan((r.height(a.s+2)-r.height(a.s-2))/4.0)
 		var shake=sin(a.s*1.2)*pref.shake*minf(absf(a.v)*0.00021,0.005)
 		camera.transform=car.transform*Transform3D(Basis(Vector3.RIGHT,-0.185+shake),Vector3(-0.39 if driver else 0.39,1.293+shake,0.146))
