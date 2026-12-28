@@ -23,9 +23,12 @@ export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 apk="$PWD/build/RightRightRight.apk"
 godot --headless --path game --export-debug Android "$apk" 2>&1 | tee build/export.log
 ! grep -E '(SCRIPT ERROR|^ERROR:)' build/export.log || exit 1
-apksigner verify --verbose "$apk"
+apksigner verify --verbose "$apk" | tee build/signature.log
+grep -Eq '^Verified using v2 scheme .*: true$' build/signature.log
+grep -Eq '^Verified using v3 scheme .*: true$' build/signature.log
 aapt dump badging "$apk" > build/manifest.txt
 grep -Fx "native-code: 'arm64-v8a'" build/manifest.txt
+grep -Fx "sdkVersion:'24'" build/manifest.txt
 grep -Fx "targetSdkVersion:'36'" build/manifest.txt
 grep -F "package: name='games.rrr.right' versionCode='2' versionName='0.2.0-rc1'" build/manifest.txt
 diff -u <(printf "uses-permission: name='android.permission.%s'\n" INTERNET VIBRATE) <(grep '^uses-permission:' build/manifest.txt | LC_ALL=C sort)

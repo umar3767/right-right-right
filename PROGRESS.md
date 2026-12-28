@@ -26,3 +26,6 @@ Clean CI 52369162935 passed. Deployed only road-rc2 from 4fd4d10. Real WSS two-p
 
 ## b6e28b0 test coverage
 Validated the actual server timeout on loopback. The room was still frozen after 28.5 s, closed at 30.019 s and rejected the old token. Added this test to CI. The first clean runner spent over seven minutes in Engine and tests. Monitor both runs before publishing. No gameplay changes.
+
+## 52ce7e2 release gate
+Both CI runs passed, including 52371878929 with room expiry. Sustained run 1,800 s / 18,057 m / 7 chunks / 5 frames >50 ms. Six uncapped runs passed after allowing the audio mixer 250 ms to drain on benchmark exit. See docs/soak-rc1.txt and STATUS.md. Server and client code unchanged. Publish only v0.2.0-rc1 with signature and device limitations. Check the download, signature, hash, install and WSS after publication.

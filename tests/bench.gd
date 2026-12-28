@@ -35,6 +35,9 @@ func run():
 	samples.sort()
 	print("driver n=360 ms p50=",samples[180]," p95=",samples[342]," p99=",samples[356]," worst=",samples[-1]," max_draws=",draw_calls," peak_bytes=",peak)
 	app.queue_free()
-	for i in 10:
-		await process_frame
+	# The mixer processes stop commands on its own clock. Ten uncapped
+	# frames can finish before the next audio buffer is mixed.
+	Engine.max_fps=60
+	await process_frame
+	await create_timer(0.25).timeout
 	quit()
