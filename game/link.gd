@@ -1,5 +1,5 @@
 extends RefCounted
-const URL="wss://road-production-1115a32b.up.railway.app/"
+const URL="wss://road-rc2-production.up.railway.app/"
 var ws
 var session=""
 var token=""
@@ -15,7 +15,7 @@ var endpoint=URL
 
 func start(op,c):
 	code=c
-	auth={ver=1,op=op,code=c}
+	auth={ver=preload("res://road.gd").VERSION,op=op,code=c}
 	connect_now()
 
 func connect_now():
@@ -67,7 +67,7 @@ func poll(dt):
 		lost+=dt
 		retry-=dt
 		if retry<=0 and (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or last>5):
-			auth={op="resume",code=code,token=token,ver=1}
+			auth={op="resume",code=code,token=token,ver=preload("res://road.gd").VERSION}
 			connect_now()
 			retry=1.25
 	return result

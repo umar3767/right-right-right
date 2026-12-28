@@ -1,6 +1,6 @@
 extends RefCounted
 const Drive = preload("res://drive.gd")
-const VERSION = 1
+const VERSION = preload("res://road.gd").VERSION
 var rooms = {}
 var users = {}
 var crypto = Crypto.new()
@@ -25,7 +25,7 @@ func valid(n,low,high):
 	return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(n) and n>=low and n<=high
 
 func enter(id,ip,m):
-	if users.has(id) or m.get("ver") != VERSION or not m.get("op") is String:
+	if users.has(id) or not valid(m.get("ver"),VERSION,VERSION) or not m.get("op") is String:
 		return "version"
 	var quota = limits.get(ip,[now+60,0])
 	if now>=quota[0]:
@@ -37,14 +37,18 @@ func enter(id,ip,m):
 	var c = m.get("code","")
 	if not c is String:
 		return "code"
-	if m.op=="create" and rooms.size()<256:
+	if m.op=="create":
+		if rooms.size()>=256:
+			return "limit"
 		c = code()
-		rooms[c] = {code=c,players=[],mode="lobby",b=0,d=1,driver=0,updated=now,game=null}
+		rooms[c] = {code=c,players=[],mode="lobby",b=0,d=1,driver=0,updated=now,game=null,warn="",warn_until=0.0}
 	if not rooms.has(c):
 		return "code"
 	var r = rooms[c]
 	var p
 	if m.op=="resume":
+		if not m.get("token") is String:
+			return "expired"
 		for u in r.players:
 			if u.id==0 and now<u.until and u.resume==m.get("token"):
 				p=u
@@ -53,7 +57,7 @@ func enter(id,ip,m):
 	elif m.op in ["create","join"]:
 		if r.players.size()>=2 or r.mode!="lobby":
 			return "full"
-		p = {slot=r.players.size(),ready=false,code=c}
+		p = {slot=r.players.size(),ready=false,code=c,paused=false}
 		r.players.append(p)
 	else:
 		return "bad"
@@ -75,14 +79,17 @@ func command(id,m):
 		return false
 	var p=users[id]
 	var r=rooms[p.code]
-	if m.get("session")!=p.session or not valid(m.get("seq"),0,2147483647) or m.seq!=floor(m.seq) or m.seq<=p.seq:
+	if not m.get("op") is String or not m.get("session") is String or m.session!=p.session or not valid(m.get("seq"),0,2147483647) or m.seq!=floor(m.seq) or m.seq<=p.seq:
 		return false
 	p.seq=m.seq
-	if frozen(r):
+	if m.op=="leave":
+		remove(r)
+		return true
+	if frozen(r) and m.op!="pause":
 		return false
 	match m.get("op"):
 		"drive":
-			if r.mode!="run" or r.driver!=p.slot or not valid(m.get("w"),-1,1) or not valid(m.get("p"),-1,1):
+			if r.mode!="run" or paused(r) or r.driver!=p.slot or not valid(m.get("w"),-1,1) or not valid(m.get("p"),-1,1):
 				return false
 			r.game.control(m.w,m.p)
 			p.last=now
@@ -106,14 +113,31 @@ func command(id,m):
 				return false
 			r.game=Drive.new(number() & 0x7fffffff,r.b,r.d)
 			r.mode="run"
+			r.warn_until=0
+			for u in r.players:
+				u.paused=false
 			reset_ready(r)
-		"leave":
-			remove(r)
+		"pause":
+			if r.mode!="run" or not m.get("value") is bool:
+				return false
+			p.paused=m.value
+			r.game.control(0,0)
+		"warn":
+			if r.mode!="run" or paused(r) or r.driver==p.slot or now<r.warn_until-1.4:
+				return false
+			if not m.get("kind") is String or m.kind not in ["left","right","slow","stop"]:
+				return false
+			r.warn=m.kind
+			r.warn_until=now+2.0
+		"ping":
 			return true
 		_:
 			return false
 	r.updated=now
 	return true
+
+func paused(r):
+	return r.players.any(func(u):return u.paused)
 
 func reset_ready(r):
 	for u in r.players:
@@ -142,7 +166,7 @@ func advance(dt):
 	for r in rooms.values():
 		if r.players.any(func(u):return u.id==0 and u.until<=now) or (r.mode!="run" and now-r.updated>=600):
 			remove(r)
-		elif r.mode=="run" and not frozen(r):
+		elif r.mode=="run" and not frozen(r) and not paused(r):
 			if now-r.players[r.driver].last>0.35:
 				r.game.control(0,0)
 			r.game.step(dt)
@@ -154,5 +178,7 @@ func snapshot(id):
 	var p=users[id]
 	var r=rooms[p.code]
 	return {mode=r.mode,code=r.code,slot=p.slot,driver=r.driver,b=r.b,d=r.d,
-		wait=frozen(r),ready=r.players.map(func(u):return u.ready),
+		wait=frozen(r),paused=r.players.map(func(u):return u.paused),
+		warn=r.warn if now<r.warn_until else "",eligible=r.mode=="end" and r.game.state.over,
+		ready=r.players.map(func(u):return u.ready),
 		state=r.game.state if r.game else {}}

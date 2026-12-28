@@ -63,7 +63,7 @@ func _physics_process(dt):
 				client.joined=true
 				var p=hub.users[id]
 				ws.send_text(JSON.stringify({session=p.session,token=p.resume,code=p.code}))
-			elif m.get("op")!="ping":
+			else:
 				hub.command(id,m)
 		if client.joined and ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			if not hub.users.has(id):

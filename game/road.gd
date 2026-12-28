@@ -1,18 +1,63 @@
 extends RefCounted
 # The independent coordinate s increases towards world -Z. All clients sample
 # the same curves and subtract the current chunk before converting to Vector3.
-const VERSION = 1
+const VERSION = 2
 const CHUNK = 48
 var key: int
 var biome: int
 var level: int
-var rain: bool
+const ZONE = 768
+const BLEND = 192
+const SURFACES = [1,0,1,3,2,0]
+const GRIP = [1.0,0.87,0.74,0.63]
+const WIDTH = 4.1
+const LIMIT = 5.6
+var route = []
 
 func _init(k: int, b: int, d: int):
 	key = k
 	biome = b
 	level = d
-	rain = noise(7) < 0.34
+	route = [biome]
+	var pool = [0,1,2,3,4,5]
+	pool.erase(biome)
+	for j in 5:
+		route.append(pool.pop_at(int(noise(701+j)*pool.size())))
+
+# Centre each zone on its spawn point, also when reversing into negative chunks.
+func zone(s: float) -> int:
+	return floori((s+ZONE*0.5)/ZONE)
+
+func blend(s: float) -> float:
+	return smoothstep(ZONE-BLEND,ZONE,fposmod(s+ZONE*0.5,ZONE))
+
+func region(s: float, random_sample=0.5) -> int:
+	return route[posmod(zone(s)+int(blend(s)>random_sample),6)]
+
+func mix_at(values, s: float) -> float:
+	var i = posmod(zone(s),6)
+	return lerpf(values[route[i]],values[route[(i+1)%6]],blend(s))
+
+func weather(s: float) -> float:
+	var i = zone(s)
+	var a = float(noise(4001+i)<0.23+level*0.18)
+	var b = float(noise(4002+i)<0.23+level*0.18)
+	return lerpf(a,b,blend(s))*mix_at([1,0.95,0.08,0.92,0.85,1],s)
+
+func surface(s: float) -> int:
+	return SURFACES[region(s)]
+
+func grip(s: float) -> float:
+	return mix_at([GRIP[1],GRIP[0],GRIP[1],GRIP[3],GRIP[2],GRIP[0]],s)*(1.0-0.12*weather(s))*(1-0.06*level)
+
+# Two consecutive chunks clear of forks, with approach space on both ends.
+func structure(i: int) -> int:
+	if posmod(i,8)>1 or i in [0,1]:
+		return 0
+	return posmod(floori(i/8.0)+key,3)
+
+func barrier(i: int) -> bool:
+	return structure(i)>0 or region(i*48+24) in [1,5] or noise(8103+i)<0.32
 
 func noise(i: int) -> float:
 	var n = (i * 1664525 + key * 1013904223 + 31 * biome) & 0x7fffffff
@@ -20,14 +65,14 @@ func noise(i: int) -> float:
 	return float((n ^ (n >> 13)) & 65535) / 65536.0
 
 func x(s: float) -> float:
-	var scale = [0.62, 1.0, 1.28][level] * (1.14 if biome == 1 else 1.0)
+	var scale = [0.62, 1.0, 1.28][level] * mix_at([1,1.1,0.95,1,0.9,1.02],s)
 	var i = floori(s / 104.0)
 	var u = s / 104.0 - i
 	var bend = lerpf(noise(i)*2-1, noise(i+1)*2-1, u*u*(3-2*u))
 	return scale * (14*bend + 9*sin(s/31 + key%19) + 3*sin(s/17 + key%41))
 
 func height(s: float) -> float:
-	return (3.6 if biome == 1 else 1.6)*sin(s/65+key%11) + 0.6*sin(s/27)
+	return mix_at([2.4,6.4,2.2,4.1,1.6,1.25],s)*sin(s/65+key%11) + 0.6*sin(s/27)
 
 func fork(s: float) -> float:
 	var t = fposmod(s,384.0)
@@ -48,6 +93,6 @@ func lateral(s: float, px: float) -> float:
 
 func obstacle(i: int) -> Vector2:
 	var s = i * CHUNK + 24
-	if absf(fork(s)) > 0 or noise(i+200) > [0.18,0.44,0.75][level]:
+	if structure(i) or absf(fork(s)) > 0 or noise(i+200) > [0.18,0.44,0.75][level]:
 		return Vector2(INF,INF)
 	return Vector2(x(s) + (4.65 if noise(i+400)>0.5 else -4.65),s)

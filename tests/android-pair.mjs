@@ -7,10 +7,10 @@ mkdirSync('build',{recursive:true})
 const adb=(...args)=>execFileSync('adb',['-s','emulator-5584',...args],{encoding:'utf8',timeout:15000})
 assert.equal(adb('emu','avd','name').split(/\r?\n/)[0].trim(),'RRR35')
 const tap=async(x,y)=>{adb('shell','input','tap',String(x),String(y));await delay(900)}
-const ws=new WebSocket('wss://road-production-1115a32b.up.railway.app/')
+const ws=new WebSocket('wss://road-rc2-production.up.railway.app/')
 let session,code,seq=0,state
 const send=(op,data={})=>ws.send(JSON.stringify({op,session,seq:++seq,...data}))
-ws.onopen=()=>send('create',{ver:1})
+ws.onopen=()=>send('create',{ver:2})
 ws.onmessage=({data})=>{
   const m=JSON.parse(data)
   if(m.session) ({session,code}=m)

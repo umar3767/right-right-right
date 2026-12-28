@@ -1,3 +1,10 @@
 # Overhaul 0.2.0
 Preparation only; no gameplay changes yet. Baseline v0.1.0-dev1 published; see STATUS.md for original evidence and limitations. User reports successful play test, not a substitute for measured device QA. Branch overhaul/0.2.0; preserve main and old release.
 Next: read AGENTS.md, OVERHAUL.md, DESIGN_GUIDE.md, QUALITY_GATES.md, TEST_PLAN.md; inspect current implementation and run baseline. Update this file at meaningful checkpoints with commit, verified results, blockers and next action. No lengthy logs.
+
+## c53bc3a baseline, Windows
+Godot 4.8, package.ps1, local APK v2/v3 verified. core 75622/0, long 72000 ticks / 12035 m / 7 chunks / +2151748 B. client offline and production WSS plus Node online passed. Restricted process could not read Windows CAs, reran WSS with system access. RTX 2050 bench 1152×540 medium 80% 360 frames median 1.449 ms p95 2.108 worst 4.04 draws 35. ADB empty, RRR35 available.
+Audit found stationary off-road timeout, single biome per seed, masking aliasing, speed-only fatal impacts, local-only pause and no authenticated warnings. Next build shared generator, simulation and protocol v2 on isolated service.
+
+## Simulation checkpoint
+Shared zone boundaries, grip, suspension, shifts, progressive damage and protocol v2. Replaced fatal second tap and stationary timer assertions with progressive and severe impact and shoulder recovery checks. core 75623/0, long 12021 m / 7 chunks / +2140372 B. Separate trial Railway service road-rc2 for v2, production v1 unchanged. Next test remote and integrate rendering and controls.
