@@ -1,0 +1,8 @@
+[build]
+builder = "DOCKERFILE"
+watchPatterns = ["/server/**", "/game/road.gd", "/game/drive.gd", "/Dockerfile", "/scripts/engine.sh"]
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 40
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

@@ -1,0 +1,9 @@
+**
+!game/
+!game/project.godot
+!game/drive.gd
+!game/road.gd
+!server/
+!server/**
+!scripts/
+!scripts/engine.sh

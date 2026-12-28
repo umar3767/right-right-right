@@ -1,0 +1,158 @@
+extends RefCounted
+const Drive = preload("res://drive.gd")
+const VERSION = 1
+var rooms = {}
+var users = {}
+var crypto = Crypto.new()
+var now = 0.0
+var limits = {}
+
+func token():
+	return crypto.generate_random_bytes(24).hex_encode()
+
+func number():
+	return crypto.generate_random_bytes(4).decode_u32(0)
+
+func code():
+	while true:
+		var n = number()
+		if n < 4294000000:
+			var c = "%06d" % (n % 1000000)
+			if not rooms.has(c):
+				return c
+
+func valid(n,low,high):
+	return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(n) and n>=low and n<=high
+
+func enter(id,ip,m):
+	if users.has(id) or m.get("ver") != VERSION or not m.get("op") is String:
+		return "version"
+	var quota = limits.get(ip,[now+60,0])
+	if now>=quota[0]:
+		quota = [now+60,0]
+	quota[1] += 1
+	limits[ip] = quota
+	if quota[1]>24:
+		return "limit"
+	var c = m.get("code","")
+	if not c is String:
+		return "code"
+	if m.op=="create" and rooms.size()<256:
+		c = code()
+		rooms[c] = {code=c,players=[],mode="lobby",b=0,d=1,driver=0,updated=now,game=null}
+	if not rooms.has(c):
+		return "code"
+	var r = rooms[c]
+	var p
+	if m.op=="resume":
+		for u in r.players:
+			if u.id==0 and now<u.until and u.resume==m.get("token"):
+				p=u
+		if p==null:
+			return "expired"
+	elif m.op in ["create","join"]:
+		if r.players.size()>=2 or r.mode!="lobby":
+			return "full"
+		p = {slot=r.players.size(),ready=false,code=c}
+		r.players.append(p)
+	else:
+		return "bad"
+	p.id=id
+	p.session=token()
+	p.resume=token()
+	p.seq=-1
+	p.until=0
+	p.last=now
+	users[id]=p
+	r.updated=now
+	return ""
+
+func frozen(r):
+	return r.players.any(func(u):return u.id==0)
+
+func command(id,m):
+	if not users.has(id):
+		return false
+	var p=users[id]
+	var r=rooms[p.code]
+	if m.get("session")!=p.session or not valid(m.get("seq"),0,2147483647) or m.seq!=floor(m.seq) or m.seq<=p.seq:
+		return false
+	p.seq=m.seq
+	if frozen(r):
+		return false
+	match m.get("op"):
+		"drive":
+			if r.mode!="run" or r.driver!=p.slot or not valid(m.get("w"),-1,1) or not valid(m.get("p"),-1,1):
+				return false
+			r.game.control(m.w,m.p)
+			p.last=now
+		"setup":
+			if r.mode!="lobby" or p.slot!=0 or not valid(m.get("b"),0,5) or not valid(m.get("d"),0,2) or int(m.b)!=m.b or int(m.d)!=m.d:
+				return false
+			r.b=int(m.b)
+			r.d=int(m.d)
+			reset_ready(r)
+		"swap":
+			if r.mode=="run" or p.slot!=0:
+				return false
+			r.driver=1-r.driver
+			reset_ready(r)
+		"ready":
+			if r.mode=="run":
+				return false
+			p.ready=not p.ready
+		"start":
+			if p.slot!=0 or r.mode=="run" or r.players.size()!=2 or not r.players.all(func(u):return u.ready):
+				return false
+			r.game=Drive.new(number() & 0x7fffffff,r.b,r.d)
+			r.mode="run"
+			reset_ready(r)
+		"leave":
+			remove(r)
+			return true
+		_:
+			return false
+	r.updated=now
+	return true
+
+func reset_ready(r):
+	for u in r.players:
+		u.ready=false
+
+func drop(id):
+	if users.has(id):
+		var p=users[id]
+		p.id=0
+		p.until=now+30
+		users.erase(id)
+		var r=rooms[p.code]
+		if r.game:
+			r.game.control(0,0)
+
+func remove(r):
+	for u in r.players:
+		users.erase(u.id)
+	rooms.erase(r.code)
+
+func advance(dt):
+	now+=dt
+	for ip in limits.keys():
+		if limits[ip][0]<=now:
+			limits.erase(ip)
+	for r in rooms.values():
+		if r.players.any(func(u):return u.id==0 and u.until<=now) or (r.mode!="run" and now-r.updated>=600):
+			remove(r)
+		elif r.mode=="run" and not frozen(r):
+			if now-r.players[r.driver].last>0.35:
+				r.game.control(0,0)
+			r.game.step(dt)
+			if r.game.state.over:
+				r.mode="end"
+				r.updated=now
+
+func snapshot(id):
+	var p=users[id]
+	var r=rooms[p.code]
+	return {mode=r.mode,code=r.code,slot=p.slot,driver=r.driver,b=r.b,d=r.d,
+		wait=frozen(r),ready=r.players.map(func(u):return u.ready),
+		state=r.game.state if r.game else {}}
