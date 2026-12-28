@@ -9,14 +9,15 @@ func _init():
 		paint=StandardMaterial3D.new()
 		paint.vertex_color_use_as_albedo=true
 		paint.cull_mode=BaseMaterial3D.CULL_DISABLED
-		paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		var im=Image.create(32,32,false,Image.FORMAT_RGB8)
+		paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var im=Image.create(128,128,false,Image.FORMAT_RGB8)
 		var rng=RandomNumberGenerator.new()
 		rng.seed=819
-		for y in 32:
-			for x in 32:
-				var v=rng.randf_range(0.81,1.0) if (x+y)%4 else 0.78
+		for y in 128:
+			for x in 128:
+				var v=rng.randf_range(0.87,1.0)-0.022*sin(TAU*(x+y*3)/128)
 				im.set_pixel(x,y,Color(v,v,v))
+		im.generate_mipmaps()
 		paint.albedo_texture=ImageTexture.create_from_image(im)
 	st.set_material(paint)
 

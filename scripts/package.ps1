@@ -38,4 +38,9 @@ if ($LASTEXITCODE) { throw "Signature failed" }
 $info = & aapt.exe dump badging $apk
 $info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
 if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
-Get-FileHash $apk -Algorithm SHA256 | Format-List
+if (!($info -match "^package: name='games.rrr.right' versionCode='2' versionName='0.2.0-rc1'") -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
+$actual = $info | Where-Object { $_ -match "^uses-permission:" } | Sort-Object
+if (Compare-Object @("uses-permission: name='android.permission.INTERNET'", "uses-permission: name='android.permission.VIBRATE'") $actual) { throw "Permission mismatch" }
+$hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  RightRightRight.apk" | Set-Content build/SHA256SUMS -Encoding ascii
+Write-Output $hash

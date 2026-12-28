@@ -8,3 +8,6 @@ Audit found stationary off-road timeout, single biome per seed, masking aliasing
 
 ## Simulation checkpoint
 Shared zone boundaries, grip, suspension, shifts, progressive damage and protocol v2. Replaced fatal second tap and stationary timer assertions with progressive and severe impact and shoulder recovery checks. core 75623/0, long 12021 m / 7 chunks / +2140372 B. Separate trial Railway service road-rc2 for v2, production v1 unchanged. Next test remote and integrate rendering and controls.
+
+## Rendering and controls
+Server 19ab029 on isolated trial road-rc2, v2 WSS Node and Godot clients passed. Local git user has no push permission. Publishing equivalent trees through connected owner GitHub. Rendered garage, settings, seats, six biomes at 1152×540. World long +2556120 B. Initial sustained run paused on focus loss, second exited early, repeat in isolated process. Next verify CI, audio, mobile, layout and network matrix.

@@ -18,6 +18,13 @@ var center=Vector2.ZERO
 var radius=86.0
 var brake
 var accel
+var left=Rect2()
+var right=Rect2()
+var selected=-1
+var pressed=""
+var pressed_until=0.0
+var entered=0.0
+var last_page=""
 var font=ThemeDB.fallback_font
 
 func t(ru,en):
@@ -33,17 +40,19 @@ func reset():
 func _ready():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=9123
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	for i in 3:
-		mud.append(Image.create(114,62,false,Image.FORMAT_RGBA8))
-	for y in range(2,41):
-		for x in range(3,110):
-			var a=Vector2((x-57.0)/45,(y-22.0)/17).length()
-			var texture=0.08*sin(x*0.48)+0.08*cos(y*0.74+x*0.32)+rng.randf_range(-0.14,0.14)
-			var shade=rng.randf_range(0,0.12)+0.036*sin(x*0.32+y*0.54)
+		mud.append(Image.create(456,248,false,Image.FORMAT_RGBA8))
+	for y in range(0,155):
+		for x in range(0,456):
+			var dx=x-228.0
+			var dy=y-84.0
+			var a=Vector2(dx/199,dy/68).length()
+			var texture=0.049*sin(x*0.134+y*0.12)+0.048*cos(y*0.21+x*0.09)+rng.randf_range(-0.086,0.086)
+			var shade=rng.randf_range(0,0.046)+0.025*sin(x*0.032+y*0.17)+0.046*cos(Vector2(dx+64,dy-93).length()*0.38)
 			for i in 3:
-				if a+texture<0.82+i*0.121:
-					mud[i].set_pixel(x,y,Color("4b3729").lightened(shade))
+				if a+texture<0.84+i*0.13 or (absf(dy)<36+i*6 and absf(dx)<124+i*24):
+					mud[i].set_pixel(x,y,Color("49372b").lightened(shade))
 	for i in 3:
 		mud[i]=ImageTexture.create_from_image(mud[i])
 
@@ -52,10 +61,19 @@ func text_at(s,x,y,pt=22,col=PAPER,span=-1):
 
 func button(s,x,y,w,op,accent=false,h=55):
 	var rect=Rect2(x,y,w,h)
-	draw_rect(rect,GOLD if accent else Color("263137f5"))
-	draw_rect(Rect2(x,y+h-3,w,3),Color("00000047"))
-	text_at(s,x,y+h*0.5+7,21,DARK if accent else PAPER,w)
-	hits.append([rect,op])
+	var disabled=(op=="OK" and app.code.length()!=6) or (op=="←" and app.code.is_empty()) or (op=="set2" and not sensor()) or (app.waiting and op!="home")
+	var down=op==pressed and app.elapsed<pressed_until
+	var bg=GOLD if accent else Color("263137f5")
+	draw_rect(rect,bg.darkened(0.54 if disabled else (0.23 if down else 0)))
+	draw_rect(Rect2(x,y+h-2,w,2),Color("00000050"))
+	if down or (selected==hits.size() and not disabled):
+		draw_rect(rect,PAPER,false,2)
+	var pt=21
+	while pt>14 and font.get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>w-14:
+		pt-=1
+	text_at(s,x,y+h*0.5+pt*0.34+(2 if down else 0),pt,MUTED if disabled else (DARK if accent else PAPER),w)
+	if not disabled:
+		hits.append([rect,op])
 
 func row(s,y,op,hot=false):
 	button(s,inset+20,y,338,op,hot)
@@ -75,19 +93,28 @@ func _draw():
 	hits.clear()
 	area()
 	var p=app.page
+	if p!=last_page:
+		last_page=p
+		entered=app.elapsed
+		selected=-1
+	var fade=1.0 if app.pref.reduced else clampf((app.elapsed-entered)/0.16,0,1)
+	modulate.a=0.8+0.2*fade if p!="run" else 1.0
 	var w=size.x
 	var h=size.y
 	var o=app.pref
 	var r=app.snap
 	var role=t("Водитель","Driver") if app.driver else t("Штурман","Navigator")
 	var loc=t(RU,EN)[app.b]
-	var diff=t(["Легко","Обычно","Экстрим"],["Easy","Normal","Extreme"])[app.d]
+	var diff=t(["Легко","Обычно","Сложно"],["Easy","Normal","Hard"])[app.d]
 	if p=="run":
 		driving()
-		if app.waiting:
+		if app.waiting or (app.partner_pause and not app.paused):
+			hits.clear()
 			draw_rect(Rect2(0,h/2-46,w,92),DARK)
-			text_at(t("Восстанавливаем связь…","Reconnecting…"),0,h/2+8,26,PAPER,w)
+			text_at(t("Восстанавливаем связь…","Reconnecting…") if app.waiting else t("Напарник поставил паузу","Partner paused"),0,h/2+8,26,PAPER,w)
+			button(t("В гараж","Garage"),w/2-125,h/2+64,250,"home")
 		elif app.paused:
+			hits.clear()
 			draw_rect(Rect2(0,0,w,h),Color("10141bc9"))
 			button(t("Продолжить","Resume"),w/2-155,h/2-68,310,"pause",true)
 			button(t("В гараж","Garage"),w/2-155,h/2+4,310,"home")
@@ -96,26 +123,29 @@ func _draw():
 		draw_rect(Rect2(0,0,w,h),Color("111719db"))
 	else:
 		draw_rect(Rect2(0,0,inset+380,h),Color("11171bdc"))
-	var top=(h-540)/2
+	var top=(h-540)/2+8*(1-fade)
 	draw_set_transform(Vector2(0,top))
 	if p=="home":
 		for j in 3:
-			draw_set_transform(Vector2(inset+13+j*36,78+j*57),-0.045,Vector2(1.15,1))
+			draw_set_transform(Vector2(inset+13+j*36,top+78+j*57),-0.045,Vector2(1.15,1))
 			text_at("RIGHT!",2,4,58,Color.BLACK)
 			text_at("RIGHT!",0,0,58,GOLD if j==2 else PAPER)
 		draw_set_transform(Vector2(0,top))
+		text_at("01    /    CO-OP      •      RALLY",inset+21,220,15,MUTED)
 		for i in 4:
 			row(t(["Играть","Настройки","Рекорды","Выход"],["Play","Settings","Records","Quit"])[i],240+i*66,["play","settings","records","quit"][i],i==0)
 	elif p=="settings":
-		var names=t(["Язык","Управление","Нейтраль","Чувствительность","Мёртвая зона","Размер кнопок","Прозрачность","Графика","Разрешение","Камера","Частота","Громкость"],["Language","Steering","Calibrate","Sensitivity","Dead zone","Button size","Opacity","Quality","Resolution","Camera motion","Frame rate","Volume"])
-		var vals=[t("Русский","English"),t("Наклон","Tilt") if tilt() else t("Руль","Wheel"),t("Задать","Set") if sensor() else "—",str(o.gain+1),str((o.dead+1)*3)+"%",str(90+o.size*10)+"%",str(35+o.opacity*15)+"%",t(["Низкая","Средняя","Высокая"],["Low","Medium","High"])[o.quality],str(60+o.scale*20)+"%",str(o.shake),str(o.fps),str(o.volume*25)+"%"]
+		var names=t(["Язык","Управление","Нейтраль","Чувствительность","Мёртвая зона","Размер кнопок","Прозрачность","Графика","Разрешение","Камера","Частота","Громкость","Вибрация","Меньше движения","Радио","Станция","Звуки машины"],["Language","Steering","Calibrate","Sensitivity","Dead zone","Button size","Opacity","Quality","Resolution","Camera motion","Frame rate","Master volume","Haptics","Reduced motion","Radio volume","Station","Car sounds"])
+		var modes=t(["Руль","Наклон","Кнопки"],["Wheel","Tilt","Buttons"])
+		var toggle=t(["Выкл","Вкл"],["Off","On"])
+		var vals=[t("Русский","English"),modes[o.mode],t("Задать","Set") if sensor() else "—",str(o.gain+1),str((o.dead+1)*3)+"%",str(90+o.size*10)+"%",str(35+o.opacity*15)+"%",t(["Низкая","Средняя","Высокая"],["Low","Medium","High"])[o.quality],str(60+o.scale*20)+"%",str(o.shake),str(o.fps),str(o.volume*25)+"%",toggle[int(o.haptic)],toggle[int(o.reduced)],str(o.music*25)+"%",["Transit","Mica","Shore"][o.station],str(o.effects*25)+"%"]
 		var half=(w-2*inset)/2
-		for i in 12:
-			var x=inset+half*(i/6)
-			var y=38+i%6*62
-			text_at(names[i],x,y+34,20)
-			button(vals[i],x+half-212,y,186,"set"+str(i))
-		row(t("Назад","Back"),444,"home",true)
+		for i in names.size():
+			var x=inset+half*(i/9)
+			var y=11+i%9*57
+			text_at(names[i],x,y+31,19)
+			button(vals[i],x+half-176,y,151,"set"+str(i),false,49)
+		button(t("Назад","Back"),inset+half,467,half-25,"home",true,49)
 	elif p=="play":
 		label(t("СОВМЕСТНАЯ ИГРА","CO-OP"),68)
 		row(t("Создать комнату","Create room"),92,"create",true)
@@ -134,7 +164,8 @@ func _draw():
 			label(loc+"   /   "+diff,110)
 			label(role,180)
 		if local:
-			text_at(t("Поворачивайте руль пальцем.","Drag the wheel to steer.") if app.driver else t("Нажмите на GPS и ведите карту.","Tap the GPS and drag the map."),inset+20,302,18)
+			var hint=t(["Ведите руль пальцем.","Наклоняйте телефон.","Нажимайте стрелки."],["Drag the wheel to steer.","Tilt your phone.","Press the arrows."])[0 if o.mode==1 and not sensor() else o.mode]
+			text_at(hint if app.driver else t("Нажмите на GPS и ведите карту.","Tap the GPS and drag the map."),inset+20,302,18)
 			text_at(t("Удерживайте тормоз для R.","Hold brake to reverse.") if app.driver else t("Описывайте дорогу водителю.","Describe the road to the driver."),inset+20,330,18)
 			row(t("Начать","Start"),365,"start",true)
 		else:
@@ -155,7 +186,7 @@ func _draw():
 			button(key,inset+20+i%3*114,140+i/3*68,106,key,key=="OK")
 		row(t("Назад","Back"),446,"play")
 	elif p=="end":
-		label(t("ЗАЕЗД ОКОНЧЕН","RUN OVER"),64)
+		label({"crash":t("АВАРИЯ","CRASH"),"roll":t("ПЕРЕВОРОТ","ROLLOVER"),"damage":t("МАШИНА РАЗБИТА","WRECKED")}.get(app.a.reason,t("ЗАЕЗД ОКОНЧЕН","RUN OVER")),64)
 		text_at("%d " % app.a.dist+t("м","m"),inset+18,144,57,GOLD)
 		label(("%.1f "%app.a.time)+t("с","s")+"    /    "+str(int(app.a.top))+t(" км/ч"," km/h"),195)
 		label(t("Рекорд   ","Best   ")+str(app.best)+t(" м"," m"),233)
@@ -167,17 +198,17 @@ func _draw():
 					row(t("Повтор","Replay"),393,"start",true)
 		else:
 			row(t("Ещё раз","Retry"),284,"start",true)
-			row(t("Сменить роли","Swap seats"),352,"practice")
+			row(t("Сменить роли","Swap seats"),352,"practice_swap")
 		row(t("В гараж","Garage"),463,"home")
 	else:
 		if p=="records":
 			label(t("ЛУЧШИЙ ЗАЕЗД","LONGEST DRIVE"),87)
 			text_at(str(app.best)+t(" м"," m"),inset+20,174,51,GOLD)
 		elif p=="connect":
-			label(t("Соединяемся…","Connecting…"),120)
+			label(t("Соединяемся","Connecting")+".".repeat(1+int(app.elapsed*3)%3),120)
 		else:
 			label(t("Связь прервана","Disconnected"),91)
-			var errors={"full":t("Комната занята","Room full"),"code":t("Проверьте код","Check the code"),"limit":t("Повторите через минуту","Try again in a minute"),"closed":t("Комната закрыта","Room closed"),"expired":t("Сессия истекла","Session expired")}
+			var errors={"version":t("Обновите игру","Update the game"),"bad":t("Ошибка данных","Invalid data"),"full":t("Комната занята","Room full"),"code":t("Проверьте код","Check the code"),"limit":t("Повторите через минуту","Try again in a minute"),"closed":t("Комната закрыта","Room closed"),"expired":t("Сессия истекла","Session expired")}
 			text_at(errors.get(app.error,t("Проверьте интернет","Check your connection")),inset+20,152)
 		row(t("Назад","Back"),445,"home")
 	for hit in hits:
@@ -188,9 +219,10 @@ func driving():
 	var h=size.y
 	var a=app.a
 	var o=app.pref
-	if app.sim.road.rain:
-		for j in 72:
-			var p=Vector2(fposmod(j*119.1,w),fposmod(j*71+app.elapsed*470,h*0.58))
+	var wet=app.sim.road.weather(a.s)
+	if wet>0:
+		for j in int(wet*72):
+			var p=Vector2(fposmod(j*119.1,w),fposmod(j*71+a.time*470,h*0.58))
 			draw_line(p,p+Vector2(-3,13),Color("d6f1ff73"),1.4)
 	if app.driver:
 		draw_texture_rect(mud[app.d],Rect2(Vector2.ZERO,size),false)
@@ -198,7 +230,17 @@ func driving():
 		radius=89*f
 		center=Vector2(inset+radius+21,h-radius-26)
 		var color=Color(1,0.96,0.87,0.35+o.opacity*0.15)
-		if not tilt():
+		if o.mode==2:
+			left=Rect2(inset,h-145*f,108*f,113*f)
+			right=Rect2(inset+122*f,h-145*f,108*f,113*f)
+			for rect in [left,right]:
+				draw_rect(rect,Color("10141b80"))
+				var sign_x=-1 if rect==left else 1
+				var tip=rect.get_center()+Vector2(12*sign_x,0)
+				draw_rect(rect,GOLD if wheel*sign_x>0 else color,false,3)
+				for j in [-1,1]:
+					draw_line(tip,tip+Vector2(-23*sign_x,j*28),color,8,true)
+		elif not tilt():
 			draw_arc(center,radius,0,TAU,48,color,13,true)
 			for i in 3:
 				draw_line(center,center+Vector2.RIGHT.rotated([0,PI,PI/2][i]+wheel*1.9)*radius,color,11)
@@ -214,6 +256,22 @@ func driving():
 			text_at("+" if rect==accel else "− / R",rect.position.x,rect.end.y-16,22,color,rect.size.x)
 	else:
 		map_view()
+		var words=t(["Влево","Вправо","Тише","Стоп"],["Left","Right","Slow","Stop"])
+		for j in 4:
+			button(words[j],inset+(j%2)*124,h-137+(j/2)*62,115,"warn"+str(j),j==3)
+	var gear="R" if a.gear<0 else "D"+str(int(a.gear))
+	var readout="%s   %03d "%[gear,roundi(absf(a.v)*3.6)]+t("км/ч","km/h")
+	draw_rect(Rect2(inset,12,173,48),DARK)
+	text_at(readout,inset,44,22,GOLD,173)
+	if a.damage>0:
+		var shade=GOLD if a.damage<0.65 else Color("ff745c")
+		draw_rect(Rect2(inset,61,173,34),DARK)
+		text_at(t("Урон ","Damage ")+str(roundi(a.damage*100))+"%",inset,85,18,shade,173)
+	if not app.warning.is_empty() and (app.link or app.elapsed<app.until):
+		var idx=["left","right","slow","stop"].find(app.warning)
+		if idx>=0:
+			draw_rect(Rect2(w/2-95,75,190,56),GOLD)
+			text_at(t(["ВЛЕВО","ВПРАВО","ТИШЕ","СТОП"],["LEFT","RIGHT","SLOW","STOP"])[idx],w/2-95,113,27,DARK,190)
 	draw_rect(Rect2(w/2-79,12,158,48),DARK)
 	text_at(str(int(a.dist))+t(" м"," m"),w/2-78,45,24,PAPER,156)
 	button("II",w-inset-66,12,64,"pause")
@@ -227,20 +285,29 @@ func map_view():
 	var f=h*0.243
 	var rect=Rect2(pos-Vector2(0.77,0.45)*f,Vector2(1.54,0.90)*f)
 	if big:
-		rect=Rect2(w*0.49,h*0.16,w*0.41,h*0.66)
+		rect=Rect2(w*0.47,h*0.16,w*0.53-inset-86,h*0.66)
 	var ink=Color("253d32")
 	draw_rect(rect.grow(9),DARK)
 	draw_rect(rect,Color("adc29b"))
-	var scale=rect.size.y/116*zoom
+	var scale=rect.size.y/[148,116,87][app.d]*zoom
 	var q=rect.get_center()+Vector2(0,rect.size.y*0.26)+pan
 	for branch in [false,true]:
 		var prev
-		for j in range(-90,141):
-			var s=floor(a.s/2)*2+j*2
+		var stride=[2,3,5][app.d]
+		var reach=[320,225,135][app.d]
+		for j in range(-170,reach+1,stride):
+			var s=floor(a.s/stride)*stride+j
 			var next=q+Vector2(r.center(s,branch)-a.x,a.s-s).rotated(-a.yaw)*scale
 			if prev!=null and rect.grow(-4).has_point(next) and rect.grow(-4).has_point(prev):
 				draw_line(prev,next,ink,clampf(3*scale,3,8))
 			prev=next
+	if app.d==0:
+		for k in range(-1,5):
+			var rock=r.obstacle(floori(a.s/48)+k)
+			if is_finite(rock.x):
+				var marker=q+Vector2(rock.x-a.x,a.s-rock.y).rotated(-a.yaw)*scale
+				if rect.grow(-5).has_point(marker):
+					draw_circle(marker,4,Color("c96736"))
 	if rect.grow(-14).has_point(q):
 		draw_circle(q,11,Color("e2ebb9"))
 		draw_colored_polygon(PackedVector2Array([q+Vector2(0,-11),q+Vector2(8,8),q+Vector2(0,5),q+Vector2(-8,8)]),ink)
@@ -257,7 +324,7 @@ func sensor():
 	return gravity_value().length()>1
 
 func tilt():
-	return app.pref.tilt and sensor()
+	return app.pref.mode==1 and sensor()
 
 func steering(dt):
 	var o=app.pref
@@ -266,6 +333,9 @@ func steering(dt):
 		var dead=0.03*(o.dead+1)
 		var goal=signf(v)*maxf(absf(v)-dead,0)*(1.8+0.62*o.gain)
 		wheel=lerpf(wheel,clampf(goal,-1,1),1-exp(-10*dt))
+	elif o.mode==2:
+		var steer=int(fingers.values().has("right"))-int(fingers.values().has("left"))
+		wheel=move_toward(wheel,steer,dt*(2+o.gain))
 	elif not fingers.values().has("wheel"):
 		wheel=move_toward(wheel,0,dt*4)
 	return wheel
@@ -276,18 +346,33 @@ func gas():
 	return 1 if fingers.values().has("gas") else 0
 
 func _input(e):
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_ESCAPE:
+			app.back()
+		elif not hits.is_empty():
+			if e.keycode in [KEY_TAB,KEY_DOWN,KEY_RIGHT,KEY_UP,KEY_LEFT]:
+				selected=posmod(selected+(-1 if e.keycode in [KEY_UP,KEY_LEFT] else 1),hits.size())
+			elif e.keycode in [KEY_SPACE,KEY_ENTER] and selected>=0 and selected<hits.size():
+				action(hits[selected][1])
+		return
 	if e is InputEventScreenDrag:
 		match fingers.get(e.index):
 			"wheel":
-				wheel=clampf(wheel+e.relative.x/radius,-1,1)
+				wheel=clampf(wheel+e.relative.x/radius*(0.6+app.pref.gain*0.2),-1,1)
 			"pan":
 				pan=(pan+e.relative).limit_length(size.y*0.45)
 		return
 	if not e is InputEventScreenTouch:
 		return
 	if not e.pressed or e.canceled:
+		var was=fingers.get(e.index)
 		fingers.erase(e.index)
+		if e.canceled and was in ["wheel","left","right"]:
+			wheel=0
 		return
+	if not app.focused or app.page!=last_page and not last_page.is_empty():
+		return
+	selected=-1
 	var p=e.position
 	for i in range(hits.size()-1,-1,-1):
 		if hits[i][0].has_point(p):
@@ -297,8 +382,10 @@ func _input(e):
 			else:
 				action(op)
 			return
-	if app.page=="run" and app.driver and not app.paused and not app.waiting:
-		if not tilt() and center.distance_to(p)<radius+23:
+	if app.page=="run" and app.driver and not app.paused and not app.waiting and not app.partner_pause:
+		if app.pref.mode==2 and (left.has_point(p) or right.has_point(p)):
+			fingers[e.index]="left" if left.has_point(p) else "right"
+		elif app.pref.mode!=2 and not tilt() and center.distance_to(p)<radius+23:
 			fingers[e.index]="wheel"
 		elif accel.has_point(p):
 			fingers[e.index]="gas"
@@ -307,23 +394,44 @@ func _input(e):
 
 func action(op):
 	var o=app.pref
+	pressed=op
+	pressed_until=app.elapsed+0.16
+	if o.haptic and OS.has_feature("android") and op!="set12":
+		Input.vibrate_handheld(16,0.25)
+	if op.begins_with("warn"):
+		if app.driver or app.paused or app.partner_pause or app.waiting:
+			return
+		var kind=["left","right","slow","stop"][int(op.substr(4))]
+		if app.link:
+			app.link.send("warn",{kind=kind})
+		else:
+			app.warning=kind
+			app.until=app.elapsed+2
+		return
 	if op.begins_with("set"):
 		var i=int(op.substr(3))
 		var k=o.keys()[i]
 		match i:
 			1:
-				o.tilt=not o.tilt and sensor()
+				o.mode=(o.mode+1)%3
+				if o.mode==1 and not sensor():
+					o.mode=2
 				o.zero=gravity_value().normalized().x
 			2:
 				o.zero=gravity_value().normalized().x
+			12,13:
+				o[k]=not o[k]
 			10:
 				o.fps=90-o.fps
 			_:
-				o[k]=(int(o[k])+1)%[2,2,2,5,4,3,4,3,3,3,2,5][i]
+				o[k]=(int(o[k])+1)%[2,3,2,5,4,3,4,3,3,3,2,5,2,2,5,3,5][i]
 		app.options()
 		return
 	match op:
 		"quit": get_tree().quit()
+		"practice_swap":
+			app.driver=not app.driver
+			app.page="practice"
 		"home": app.home()
 		"pause": app.back()
 		"create": app.join("create")
@@ -349,7 +457,7 @@ func action(op):
 					app.driver=not app.driver
 				if op=="start":
 					app.ride(randi_range(1,2147483646))
-		"map": big=true
+		"map": big=not app.driver
 		"mapclose":
 			big=false
 			pan=Vector2.ZERO

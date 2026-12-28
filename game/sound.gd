@@ -38,7 +38,7 @@ func mix(a,road,load_value):
 	players[0].pitch_scale=0.74+speed*0.23/(1+next*0.53)
 	players[0].volume_linear=0.15+0.11*maxf(load_value,0)
 	players[1].volume_linear=speed/42.0
-	players[2].volume_linear=(0.19 if road.rain else 0.0)+speed*(0.018 if absf(road.lateral(a.s,a.x))>4 else 0.004)
+	players[2].volume_linear=(0.19 if road.weather(a.s)>0.4 else 0.0)+speed*(0.018 if absf(road.lateral(a.s,a.x))>4 else 0.004)
 	players[4].volume_linear=clampf((absf(a.wheel)*speed-10)/23,0,0.36)
 	if next!=gear or hit!=a.impact:
 		players[3].volume_linear=0.8 if hit!=a.impact or a.over else 0.23

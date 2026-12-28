@@ -30,14 +30,22 @@ var focused=true
 var elapsed=0.0
 var packet=0.0
 var saved=ConfigFile.new()
-var pref={lang=0,tilt=false,zero=0.0,gain=2,dead=1,size=1,opacity=2,quality=1,shake=1,fps=30,volume=3,scale=1}
+var pref={lang=0,mode=0,zero=0.0,gain=2,dead=1,size=1,opacity=2,quality=1,shake=1,fps=30,volume=3,scale=1,haptic=false,reduced=false,music=2,station=0,effects=3}
 var best=0
 var trial=false
+var partner_pause=false
+var warning=""
+var until=0.0
+var radio
+var slow=0.0
+var fallback=false
 
 func _ready():
 	saved.load("user://road.cfg")
 	for k in pref:
 		pref[k]=saved.get_value("options",k,pref[k])
+	if saved.get_value("options","tilt",false) and not saved.has_section_key("options","mode"):
+		pref.mode=1
 	best=saved.get_value("records","best",0)
 	add_child(camera)
 	camera.near=0.035
@@ -60,6 +68,8 @@ func _ready():
 	home()
 
 func options():
+	fallback=false
+	slow=0
 	Engine.max_fps=pref.fps
 	AudioServer.set_bus_volume_linear(0,pref.volume*0.21)
 	get_viewport().scaling_3d_scale=[0.6,0.8,1.0][pref.scale]
@@ -80,6 +90,8 @@ func clear_stage():
 	stage.add_child(car)
 	ui.reset()
 	paused=false
+	partner_pause=false
+	warning=""
 	waiting=false
 
 func home():
@@ -100,6 +112,7 @@ func home():
 	env.ambient_light_energy=0.54
 	env.fog_density=0.028
 	env.fog_light_color=Color("796651")
+	sun.light_color=Color.WHITE
 	sun.light_energy=0.46
 	for i in [-1,1]:
 		var lamp=OmniLight3D.new()
@@ -128,33 +141,37 @@ func ride(k):
 	audio=Sound.new()
 	stage.add_child(audio)
 	camera.fov=68
-	env.fog_density=[0.015,0.012,0.009][pref.quality]+(0.004 if sim.road.rain else 0.0)
+	env.fog_density=[0.015,0.012,0.009][pref.quality]
 	env.ambient_light_energy=0.83
 
 func end():
 	page="end"
 	paused=false
 	ui.reset()
-	if not trial and int(a.dist)>best:
+	if not trial and snap.get("eligible",false) and int(a.dist)>best:
 		best=int(a.dist)
 		options()
-	audio.players[3].volume_linear=0.85
+	audio.players[3].volume_linear=0.16*pref.effects
 	audio.players[3].play()
-	for i in [0,1,2,4]:
-		audio.players[i].stop()
+	for i in audio.players.size():
+		if i!=3:
+			audio.players[i].stop()
 
 func _notification(what):
 	if not ui:
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		focused=false
+		AudioServer.set_bus_mute(0,true)
 		ui.reset()
-		if link:
-			link.send("drive",{w=0,p=0})
+		if link and page=="run":
+			link.send("pause",{value=true})
+			link.ws.poll()
 		if page=="run":
 			paused=true
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:
 		focused=true
+		AudioServer.set_bus_mute(0,false)
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
 
@@ -162,11 +179,13 @@ func back():
 	if page=="run":
 		ui.reset()
 		paused=not paused
+		if link:
+			link.send("pause",{value=paused})
 	elif page!="home":
 		home()
 
 func _physics_process(dt):
-	if page!="run" or waiting or (link and link.lost>0):
+	if page!="run" or waiting or partner_pause or (link and link.lost>0):
 		return
 	var w=0.0
 	var gas=0.0
@@ -202,6 +221,9 @@ func network(dt):
 		return
 	snap=m
 	waiting=m.wait
+	partner_pause=m.paused.size()==2 and m.paused[1-int(m.slot)]
+	if partner_pause:
+		ui.reset()
 	if waiting:
 		ui.reset()
 	b=int(m.b)
@@ -214,7 +236,11 @@ func network(dt):
 			ride(int(m.state.seed))
 			a=m.state.duplicate()
 			waiting=m.wait
-		for key in ["time","dist","top","tick","impact","over"]:
+			partner_pause=m.paused[1-int(m.slot)]
+		if m.paused[int(m.slot)]!=paused and not m.wait:
+			link.send("pause",{value=paused})
+		warning=m.warn
+		for key in ["time","dist","top","tick","impact","over","damage","rpm","gear","throttle","slip"]:
 			a[key]=m.state[key]
 	elif m.mode=="end" and page!="end":
 		if not sim:
@@ -233,27 +259,42 @@ func _process(dt):
 		network(dt)
 	if page in ["run","end"]:
 		if page=="run" and link and snap.has("state"):
-			for key in ["s","x","v","yaw","wheel","roll"]:
-				a[key]=lerpf(a.get(key,0.0),snap.state.get(key,0.0),1-exp(-18*dt))
+			for key in ["s","x","v","yaw","wheel","roll","pitch","travel"]:
+				a[key]=lerpf(a.get(key,0.0),snap.state.get(key,0.0),1.0 if waiting or partner_pause or paused else 1-exp(-22*dt))
 		var r=sim.road
 		world.stream(a.s)
 		world.position=Vector3(-a.x,-r.height(a.s),a.s-world.origin)
 		car.rotation.y=-a.yaw
 		car.rotation.z=a.get("roll",0.0)
-		car.rotation.x=atan((r.height(a.s+2)-r.height(a.s-2))/4.0)
-		var shake=sin(a.s*1.2)*pref.shake*minf(absf(a.v)*0.00021,0.005)
+		car.position.y=a.travel
+		car.rotation.x=a.pitch+atan((r.height(a.s+2)-r.height(a.s-2))/4.0)
+		var shake=0 if pref.reduced else sin(a.s*1.2)*pref.shake*minf(absf(a.v)*0.00021,0.005)
 		camera.transform=car.transform*Transform3D(Basis(Vector3.RIGHT,-0.185+shake),Vector3(-0.39 if driver else 0.39,1.293+shake,0.146))
-		car.animate(a)
+		var wet=r.weather(a.s)
+		car.animate(a,wet)
 		var light=0.5+0.5*cos(a.time*TAU/360.0)
-		var sky=Color("192239").lerp(Color("a4b5b6") if r.rain else Color("adc9d4"),light)
+		car.rear(a,r,light)
+		var sky=Color("192239").lerp(Color("abc5d4").lerp(Color("868f97"),wet),light)
+		var warmth=r.mix_at([0.05,0,0.44,0,0.17,0.06],a.s)
+		sky=sky.lerp(Color("ffe4bf"),warmth*light)
+		env.fog_density=[0.014,0.011,0.009][pref.quality]+0.004*wet
+		sun.light_color=Color("ffead2").lerp(Color("cad5e7"),wet)
 		env.background_color=sky
 		env.fog_light_color=sky
 		env.ambient_light_color=Color("8b98bc").lerp(Color("fff1df"),light)
 		env.ambient_light_energy=0.47+light*0.36
 		sun.light_energy=0.12+light*0.79
 		if page=="run":
-			audio.mix(a,r,ui.gas() if driver else 0)
+			audio.mix(a,r,0 if paused or partner_pause or waiting else pref.effects*0.25)
 	else:
-		camera.position=Vector3(3.62+0.32*sin(elapsed*0.24),1.77+0.12*cos(elapsed*0.24),-4.69)
+		var phase=0.0 if pref.reduced else elapsed*0.24
+		camera.position=Vector3(3.62+0.32*sin(phase),1.77+0.12*cos(phase),-4.69)
 		camera.look_at(Vector3(1.2,0.84,0.81))
+	if pref.fps==60 and page=="run" and not fallback and focused and not waiting and not paused:
+		slow=maxf(0,slow+(dt if dt>0.022 else -dt*1.5))
+		if slow>4:
+			fallback=true
+			get_viewport().scaling_3d_scale=0.6
+			sun.shadow_enabled=false
+			Engine.max_fps=30
 	ui.queue_redraw()

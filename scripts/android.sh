@@ -27,5 +27,6 @@ apksigner verify --verbose "$apk"
 aapt dump badging "$apk" > build/manifest.txt
 grep -Fx "native-code: 'arm64-v8a'" build/manifest.txt
 grep -Fx "targetSdkVersion:'36'" build/manifest.txt
-test "$(grep '^uses-permission:' build/manifest.txt)" = "uses-permission: name='android.permission.INTERNET'"
+grep -F "package: name='games.rrr.right' versionCode='2' versionName='0.2.0-rc1'" build/manifest.txt
+diff -u <(printf "uses-permission: name='android.permission.%s'\n" INTERNET VIBRATE) <(grep '^uses-permission:' build/manifest.txt | LC_ALL=C sort)
 (cd build && sha256sum RightRightRight.apk > SHA256SUMS)
