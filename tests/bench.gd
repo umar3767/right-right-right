@@ -1,0 +1,37 @@
+extends SceneTree
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var app=load("res://main.tscn").instantiate()
+	root.add_child(app)
+	app.pref.quality=1
+	root.scaling_3d_scale=0.8
+	app.driver=true
+	app.b=0
+	app.d=2
+	app.ride(20261228)
+	app.set_physics_process(false)
+	Engine.max_fps=0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var samples=[]
+	var draw_calls=0
+	var peak=0
+	var prev=Time.get_ticks_usec()
+	for i in 420:
+		var s=i*0.55
+		app.a.s=s
+		app.a.x=app.sim.road.x(s)
+		app.a.yaw=atan(app.sim.road.slope(s))
+		app.a.v=22
+		app.a.time=i/30.0
+		await process_frame
+		var now=Time.get_ticks_usec()
+		if i>=60:
+			samples.append((now-prev)/1000.0)
+			draw_calls=maxi(draw_calls,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+			peak=maxi(peak,OS.get_static_memory_usage())
+		prev=now
+	samples.sort()
+	print("driver n=360 ms p50=",samples[180]," p95=",samples[342]," worst=",samples[-1]," max_draws=",draw_calls," peak_bytes=",peak)
+	quit()

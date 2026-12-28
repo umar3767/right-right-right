@@ -33,11 +33,19 @@ func reset():
 func _ready():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=9123
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	for i in 3:
+		mud.append(Image.create(114,62,false,Image.FORMAT_RGBA8))
 	for y in range(2,41):
 		for x in range(3,110):
 			var a=Vector2((x-57.0)/45,(y-22.0)/17).length()
 			var texture=0.08*sin(x*0.48)+0.08*cos(y*0.74+x*0.32)+rng.randf_range(-0.14,0.14)
-			mud.append([x,y,a+texture,rng.randf_range(0,0.12)])
+			var shade=rng.randf_range(0,0.12)+0.036*sin(x*0.32+y*0.54)
+			for i in 3:
+				if a+texture<0.82+i*0.121:
+					mud[i].set_pixel(x,y,Color("4b3729").lightened(shade))
+	for i in 3:
+		mud[i]=ImageTexture.create_from_image(mud[i])
 
 func text_at(s,x,y,pt=22,col=PAPER,span=-1):
 	draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if span>0 else HORIZONTAL_ALIGNMENT_LEFT,span,pt,col)
@@ -185,11 +193,7 @@ func driving():
 			var p=Vector2(fposmod(j*119.1,w),fposmod(j*71+app.elapsed*470,h*0.58))
 			draw_line(p,p+Vector2(-3,13),Color("d6f1ff73"),1.4)
 	if app.driver:
-		var unit=Vector2(w/114,h/62)
-		for tile in mud:
-			if tile[2]<0.82+app.d*0.121:
-				var col=Color("4b3729").lightened(tile[3]+0.036*sin(tile[0]*0.32+tile[1]*0.54))
-				draw_rect(Rect2(Vector2(tile[0],tile[1])*unit,unit+Vector2.ONE),col)
+		draw_texture_rect(mud[app.d],Rect2(Vector2.ZERO,size),false)
 		var f=0.9+o.size*0.1
 		radius=89*f
 		center=Vector2(inset+radius+21,h-radius-26)
