@@ -1,0 +1,123 @@
+## soak-1152x540
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+minute=1 n=3037 tick=3044 metres=497 chunks=7 draws=57 bytes=64350491 p50=16.664 p95=16.817 p99=17.007 worst=7576.543
+minute=2 n=3576 tick=6627 metres=1097 chunks=7 draws=57 bytes=64279704 p50=16.666 p95=16.967 p99=17.25 worst=443.309
+minute=3 n=3584 tick=10219 metres=1699 chunks=7 draws=57 bytes=65275780 p50=16.669 p95=17.163 p99=17.411 worst=299.266
+minute=4 n=3600 tick=13819 metres=2300 chunks=7 draws=57 bytes=64323076 p50=16.67 p95=17.041 p99=17.278 worst=45.958
+minute=5 n=3584 tick=17411 metres=2901 chunks=7 draws=58 bytes=64292140 p50=16.67 p95=17.054 p99=17.293 worst=292.708
+minute=6 n=3601 tick=21012 metres=3503 chunks=7 draws=58 bytes=64322724 p50=16.669 p95=17.086 p99=17.324 worst=18.031
+minute=7 n=3590 tick=24610 metres=4105 chunks=7 draws=58 bytes=66249500 p50=16.673 p95=17.075 p99=17.316 worst=193.376
+minute=8 n=3600 tick=28210 metres=4708 chunks=7 draws=58 bytes=64323060 p50=16.669 p95=17.107 p99=17.317 worst=17.686
+minute=9 n=3600 tick=31809 metres=5311 chunks=7 draws=58 bytes=64407628 p50=16.67 p95=17.197 p99=17.418 worst=17.712
+minute=10 n=3601 tick=35410 metres=5913 chunks=7 draws=58 bytes=64323060 p50=16.669 p95=17.148 p99=17.357 worst=17.786
+minute=11 n=3600 tick=39010 metres=6516 chunks=7 draws=58 bytes=65318316 p50=16.668 p95=17.054 p99=17.256 worst=17.726
+minute=12 n=3600 tick=42610 metres=7118 chunks=7 draws=58 bytes=64322768 p50=16.669 p95=17.097 p99=17.316 worst=18.642
+minute=13 n=3600 tick=46209 metres=7720 chunks=7 draws=58 bytes=64335884 p50=16.668 p95=17.06 p99=17.282 worst=17.605
+minute=14 n=3600 tick=49808 metres=8322 chunks=7 draws=58 bytes=64322724 p50=16.666 p95=16.824 p99=17.138 worst=27.505
+minute=15 n=3600 tick=53408 metres=8923 chunks=7 draws=58 bytes=65224508 p50=16.666 p95=16.695 p99=16.735 worst=16.977
+minute=16 n=3601 tick=57009 metres=9526 chunks=7 draws=58 bytes=64323060 p50=16.666 p95=16.695 p99=16.722 worst=17.019
+minute=17 n=3600 tick=60609 metres=10129 chunks=7 draws=58 bytes=64408312 p50=16.666 p95=16.706 p99=16.755 worst=17.052
+minute=18 n=3600 tick=64209 metres=10732 chunks=7 draws=58 bytes=64321956 p50=16.666 p95=16.697 p99=16.731 worst=17.094
+minute=19 n=3600 tick=67809 metres=11334 chunks=7 draws=58 bytes=65319896 p50=16.666 p95=16.694 p99=16.729 worst=16.859
+minute=20 n=3600 tick=71407 metres=11936 chunks=7 draws=58 bytes=64323976 p50=16.666 p95=16.705 p99=16.805 worst=22.968
+minute=21 n=3600 tick=75007 metres=12538 chunks=7 draws=58 bytes=64336232 p50=16.666 p95=16.699 p99=16.762 worst=17.013
+minute=22 n=3600 tick=78607 metres=13140 chunks=7 draws=58 bytes=64323408 p50=16.666 p95=16.699 p99=16.727 worst=16.95
+minute=23 n=3601 tick=82208 metres=13742 chunks=7 draws=58 bytes=65224264 p50=16.666 p95=16.693 p99=16.721 worst=17.095
+minute=24 n=3600 tick=85808 metres=14345 chunks=7 draws=58 bytes=64323892 p50=16.666 p95=16.693 p99=16.723 worst=16.98
+minute=25 n=3600 tick=89408 metres=14948 chunks=7 draws=58 bytes=64408312 p50=16.666 p95=16.719 p99=16.953 worst=17.416
+minute=26 n=3600 tick=93006 metres=15550 chunks=7 draws=58 bytes=64323408 p50=16.664 p95=16.967 p99=17.135 worst=29.971
+minute=27 n=3600 tick=96605 metres=16152 chunks=7 draws=58 bytes=65319552 p50=16.665 p95=16.732 p99=16.81 worst=17.414
+minute=28 n=3600 tick=100205 metres=16754 chunks=7 draws=58 bytes=64323976 p50=16.665 p95=16.728 p99=16.803 worst=17.294
+minute=29 n=3600 tick=103805 metres=17356 chunks=7 draws=58 bytes=64341120 p50=16.665 p95=16.726 p99=16.783 worst=16.992
+minute=30 n=3601 tick=107406 metres=17959 chunks=7 draws=58 bytes=64323096 p50=16.665 p95=16.726 p99=16.789 worst=17.127
+elapsed_ms=1800016 metres=17959.694355673 frames=107376 over_50ms=8 worst_ms=7576.543 at_s=0.0 fallback=false resolution=(1152, 540)
+## pair-base1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=1.291 p95=1.911 p99=2.25 worst=2.942 max_draws=44 peak_bytes=64470708
+## pair-new1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=1.592 p95=2.247 p99=2.65 worst=3.115 max_draws=59 peak_bytes=65227041
+## pair-new2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=1.559 p95=2.168 p99=2.579 worst=3.082 max_draws=59 peak_bytes=65227041
+## pair-base2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=1.402 p95=2.013 p99=2.481 worst=2.83 max_draws=44 peak_bytes=64470708
+## pair-base3
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=1.675 p95=3.394 p99=3.753 worst=4.073 max_draws=44 peak_bytes=64470708
+## pair-new3
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver n=360 ms p50=2.045 p95=3.709 p99=4.005 worst=4.847 max_draws=59 peak_bytes=65227041
+## rails
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+straight seed=1 time=60.00 mean_kmh=108.92 dist=1815.27 damage=0.0000 impacts=0 end= contacts=[] ticks=0
+hold seed=1 time=22.10 mean_kmh=5.98 dist=36.71 damage=1.0000 impacts=1 end=damage contacts=["edge1"] ticks=1168
+alternate seed=1 time=23.85 mean_kmh=57.09 dist=378.20 damage=1.0000 impacts=9 end=damage contacts=["edge1", "edge-1"] ticks=265
+wall seed=503 time=30.92 mean_kmh=22.38 dist=192.17 damage=1.0000 impacts=2 end=damage contacts=["edge-1", "edge1"] ticks=892
+clean seed=503 time=45.00 mean_kmh=48.54 dist=606.81 damage=0.0000 impacts=0 end= contacts=[] ticks=0
+wall seed=7481 time=40.53 mean_kmh=21.43 dist=241.24 damage=1.0000 impacts=3 end=damage contacts=["edge1", "edge-1"] ticks=971
+clean seed=7481 time=45.00 mean_kmh=48.54 dist=606.78 damage=0.0000 impacts=0 end= contacts=[] ticks=0
+wall seed=37 time=33.23 mean_kmh=32.21 dist=297.36 damage=1.0000 impacts=9 end=damage contacts=["edge1", "edge-1", "end288/1"] ticks=702
+clean seed=37 time=45.00 mean_kmh=48.53 dist=606.58 damage=0.0000 impacts=0 end= contacts=[] ticks=0
+wall seed=911 time=24.40 mean_kmh=31.33 dist=212.33 damage=1.0000 impacts=3 end=damage contacts=["edge-1", "edge1"] ticks=459
+clean seed=911 time=45.00 mean_kmh=48.53 dist=606.59 damage=0.0000 impacts=0 end= contacts=[] ticks=0
+brush v=11.7673838110319 wear=0.01178288838939
+separated scrapes 10 damage=1.0
+rails checks=28 failures=0
+## landscape
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+max_turn=0.0754548930538 max_grade=0.12025760642494 minimum_half_clearance=5.58706457065816 trunks=188 rocks=159
+landscape checks=175117 failures=0
+## long
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+long trip metres=12021 ticks=72000 peak_chunks=7 memory_delta=3703820
+## pair-rematch
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Shared finish crash damage=1.0 m=228
+PASS shared finish, role swap, restart, second driver, cleanup
+## wall_drive-1280x720
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+driver touch=true mode=end metres=192.171529801627 tick=1855 wear=1.0 end=damage
+## visibility-1152x540
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+level=0 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=0 fov=72 protected=26341 errors=0 covered=3484 leaks=0
+level=1 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=1 fov=72 protected=26341 errors=0 covered=3482 leaks=0
+level=2 fov=58 protected=30655 errors=0 covered=5287 leaks=0
+level=2 fov=72 protected=26341 errors=0 covered=3474 leaks=0
+visibility checks=12 failures=0
+## visibility-1280x720
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+level=0 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=0 fov=72 protected=35312 errors=0 covered=6191 leaks=0
+level=1 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=1 fov=72 protected=35312 errors=0 covered=6190 leaks=0
+level=2 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=2 fov=72 protected=35312 errors=0 covered=6180 leaks=0
+visibility checks=12 failures=0
