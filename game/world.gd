@@ -121,6 +121,18 @@ func make_chunk(i):
 				m.face(p+Vector3.UP*0.72,q+Vector3.UP*0.72,q+Vector3.UP*0.86,p+Vector3.UP*0.86,"c48a44")
 				if t%12==0:
 					m.box(p.x-side*1.38,p.y+4.92,p.z,0.46,0.16,1.55,"ffdfa5")
+			# Contain the shoulder with a visible cut bank. A short return at
+			# each change of section closes the exposed end of the guardrail.
+			if not barrier:
+				var foot=point(i,t,side*Road.BANK,-0.06,extra)
+				var next=point(i,t+2,side*Road.BANK,-0.06,road.fork(s+2)*side>0)
+				var ridge_up=Vector3(side*0.12,0.77,0)
+				m.face(foot,next,next+ridge_up,foot+ridge_up,ground.darkened(0.3))
+				m.face(foot+ridge_up,next+ridge_up,next+Vector3.RIGHT*side*1.1,foot+Vector3.RIGHT*side*1.1,ground)
+			if t==0 and barrier!=road.barrier(i-1):
+				var a=point(i,t,side*Road.LIMIT,0.32,extra)
+				var c=point(i,t,side*Road.BANK,0.32,extra)
+				m.box((a.x+c.x)/2,a.y,a.z,Road.BANK-Road.LIMIT,0.68,0.12,"898783")
 			if barrier:
 				var a=point(i,t,Road.LIMIT*side,0.48,extra)
 				var c=point(i,t+2,Road.LIMIT*side,0.48,road.fork(s+2)*side>0)
@@ -134,13 +146,17 @@ func make_chunk(i):
 		if structure==1 and t%16==0:
 			var base=point(i,t,0,-2.2)
 			m.box(base.x,base.y,base.z,8,4.2,1.32,"545963")
+	for side in [-1,1]:
+		var trunk=road.trunk(i,side)
+		if is_finite(trunk.x):
+			pine(m,Vector3(trunk.x,road.height(trunk.y),i*48-trunk.y),road.trunk_scale(i,side),road.region(trunk.y),i*83)
 	for j in (0 if structure else 12+4*reach):
 		b=road.region(i*48+road.noise(i*83+j)*47,road.noise(i*83+j+613))
 		var n=i*83+j
 		var side=1 if j%2 else -1
 		var t=road.noise(n)*47
 		var branch=road.fork(i*48+t)*side>0
-		var p=point(i,t,side*((12.6 if b in [1,4,5] else 8.3)+road.noise(n+23)*27),-0.25,branch)
+		var p=point(i,t,side*((18.0 if b in [1,4,5] else 10.6)+road.noise(n+23)*27),-0.25,branch)
 		var f=0.75+road.noise(n+47)*0.85
 		if b==5 and side==1:
 			continue
@@ -199,7 +215,7 @@ func make_chunk(i):
 	for t in [0,12,24,36]:
 		for side in [-1,1]:
 			var branch=road.fork(i*48+t)*side>0
-			var p=point(i,t,5.65*side,0,branch)
+			var p=point(i,t,(5.72 if barrier else 7.18)*side,0,branch)
 			m.box(p.x,p.y+0.41,p.z,0.15,0.87,0.14,"e9e6d2")
 			m.box(p.x,p.y+0.73,p.z,0.16,0.17,0.15,"b33c27")
 			if not structure and t==12 and road.noise(i+324)>0.44:
@@ -213,7 +229,7 @@ func make_chunk(i):
 			m.box(mouth.x+side*7.6,mouth.y+2.5,0,4,5.2,0.9,"716e60")
 	var rock=road.obstacle(i)
 	if is_finite(rock.x):
-		stone(m,Vector3(rock.x,road.height(rock.y),-24),0.86,1.18,"78655a")
+		stone(m,Vector3(rock.x,road.height(rock.y),-24),Road.ROCK_RADIUS,1.18,"78655a")
 	return m
 
 func landmark(m,i):

@@ -2,7 +2,7 @@ import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import assert from 'node:assert/strict'
-const url = process.env.ROAD_URL || 'wss://road-rc2-production.up.railway.app/'
+const url = process.env.ROAD_URL || 'ws://127.0.0.1:9080/'
 const lag = Number(process.env.ROAD_DELAY || 85)
 if (process.send) {
   let ws, session, token, code, seq=0
@@ -10,7 +10,7 @@ if (process.send) {
     if (op==='drop') return ws.close()
     if (['create','resume','join'].includes(op)) {
       ws=new WebSocket(url)
-      ws.onopen=()=>ws.send(JSON.stringify({op,ver:2,code,token,...data}))
+      ws.onopen=()=>ws.send(JSON.stringify({op,ver:3,code,token,...data}))
       ws.onerror=e=>process.send({error:e.message})
       ws.onmessage=({data})=>{
         const m=JSON.parse(data)

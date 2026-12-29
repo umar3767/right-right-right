@@ -171,9 +171,9 @@ func physics():
 
 func network():
 	var hub=Rooms.new()
-	check(hub.enter(1,"local",{ver=2,op="create"})=="","create")
+	check(hub.enter(1,"local",{ver=Road.VERSION,op="create"})=="","create")
 	var code=hub.users[1].code
-	check(hub.enter(2,"local",{ver=2,op="join",code=code})=="","join")
+	check(hub.enter(2,"local",{ver=Road.VERSION,op="join",code=code})=="","join")
 	var link=preload("res://link.gd").new()
 	link.code=code
 	var packet=JSON.parse_string(JSON.stringify(hub.snapshot(1)))
@@ -204,8 +204,8 @@ func network():
 	var resume=hub.users[2].resume
 	hub.drop(2)
 	hub.advance(29.9)
-	check(hub.enter(3,"b",{ver=2,op="resume",code=code,token="wrong"})=="expired","token")
-	check(hub.enter(3,"b",{ver=2,op="resume",code=code,token=resume})=="","restore")
+	check(hub.enter(3,"b",{ver=Road.VERSION,op="resume",code=code,token="wrong"})=="expired","token")
+	check(hub.enter(3,"b",{ver=Road.VERSION,op="resume",code=code,token=resume})=="","restore")
 	check(hub.users[3].resume!=resume and hub.users[3].session!=nav,"rotated")
 	hub.rooms[code].game.impact(17)
 	hub.advance(DT)
@@ -223,5 +223,5 @@ func network():
 	check(hub.snapshot(1).eligible and hub.snapshot(1).state==hub.snapshot(3).state,"shared finish")
 	hub.drop(3)
 	hub.advance(30.01)
-	check(hub.enter(4,"b",{ver=2,op="resume",code=code,token=resume})=="code","timeout")
-	check(Rooms.new().enter(5,"b",{ver=2,op="resume",code=code,token=resume})=="code","restart")
+	check(hub.enter(4,"b",{ver=Road.VERSION,op="resume",code=code,token=resume})=="code","timeout")
+	check(Rooms.new().enter(5,"b",{ver=Road.VERSION,op="resume",code=code,token=resume})=="code","restart")

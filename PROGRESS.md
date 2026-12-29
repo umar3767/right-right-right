@@ -1,10 +1,8 @@
 # Refinement progress — 0.3.0
 - Branch: refinement/0.3.0
 - Baseline: 99c1c63b5526297dc4080a00615d6eb0eda88a6a (0.2.0, post-RC1 verification documentation); release source ff61e56a69295161cc9825fb19691c2d2f9889c4.
-- Current stage: 01 — READY; user requested implementation.
-- Next action: inspect baseline car, HUD mud, simulation and server; capture actual current behavior; write stage-01 regressions; implement stage 01 only.
-- Stage 01: READY; 02: LOCKED; 03: LOCKED; 04: LOCKED.
-- Preparation only: new specifications, project-local skills and isolated CI candidate trigger. No changed runtime game, no new APK, no new test results, no approval recorded.
+- Current stage: 01 IN_PROGRESS, 02?04 LOCKED. Base 24f9490 and before renders under docs/screens/refinement/stage01/before.
+- Checkpoint: shared v3 handling, substep contacts and matching trunk/bank/rail geometry, local ws://127.0.0.1:9080 only. Vehicle 37, core 75623, extended 191530 passed. Long 72000 ticks, 12024 m. Next: finish cabin, glass and exterior, repeat full gate, export and verify stage 01.
 - Existing release and production WSS remain unchanged. Do not use production for incompatible candidate protocol.
 - Owner acceptance: pending all stages. After each candidate record exact source SHA, tag/artifact, SHA-256, CI and tested scope, limitations, and WAITING_FOR_OWNER. A plain resume while waiting is not approval; explicit approval opens exactly the next stage. If user reports a bug, reopen active stage.
 - Before stage 03, remind owner they wanted to review the settings and show what to retain; use stage 03 defaults if they explicitly authorize proceeding without more choices.

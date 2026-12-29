@@ -162,7 +162,7 @@ func run():
 		# socket open until the first resume request reaches the server.
 		var stale=other.link.ws
 		other.link.lost=0.1
-		other.link.auth={op="resume",ver=2,code=other.link.code,token=other.link.token}
+		other.link.auth={op="resume",ver=preload("res://road.gd").VERSION,code=other.link.code,token=other.link.token}
 		other.link.connect_now()
 		if not await wait_for(func():return not other.link or other.link.retry_pending,"occupied slot"): return
 		if not other.link:

@@ -1,5 +1,5 @@
 extends RefCounted
-const URL="wss://road-rc2-production.up.railway.app/"
+const URL="ws://127.0.0.1:9080/"
 var ws
 var session=""
 var token=""

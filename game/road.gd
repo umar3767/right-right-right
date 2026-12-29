@@ -1,7 +1,7 @@
 extends RefCounted
 # The independent coordinate s increases towards world -Z. All clients sample
 # the same curves and subtract the current chunk before converting to Vector3.
-const VERSION = 2
+const VERSION = 3
 const CHUNK = 48
 var key: int
 var biome: int
@@ -96,3 +96,19 @@ func obstacle(i: int) -> Vector2:
 	if structure(i) or absf(fork(s)) > 0 or noise(i+200) > [0.18,0.44,0.75][level]:
 		return Vector2(INF,INF)
 	return Vector2(x(s) + (4.65 if noise(i+400)>0.5 else -4.65),s)
+
+# Same samples as the rendered 2 m ribbons, including the outside of forks.
+const BANK=6.92
+const ROCK_RADIUS=0.86
+func edge(s:float,side:int,rail:bool)->float:
+	return center(s,fork(s)*side>0)+side*(LIMIT if rail else BANK)
+
+# These trunks exist on every quality level. Other scenery lies behind the bank.
+func trunk(i:int,side:int)->Vector2:
+	var s=i*CHUNK+(10 if side<0 else 36)
+	if barrier(i) or region(s) not in [0,3] or noise(i*23+side+660)<0.32:
+		return Vector2(INF,INF)
+	return Vector2(edge(s,side,false)-side*1.32,s)
+
+func trunk_scale(i:int,side:int)->float:
+	return 1.05+0.36*noise(i*17+side+177)
