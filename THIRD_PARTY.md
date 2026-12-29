@@ -75,3 +75,42 @@ Add any additional runtime dependency or licensed asset here before release.
 ## 0.2.0 original assets
 
 The mesh, paint grain, gloves, dashboard instruments, mirrors, roads and scenery are project-authored Godot geometry and generated textures. The source lives in game/car.gd, mesh.gd, world.gd, road.gd and scripts/bake.gd. The last script also renders the original instrumental loops Transit, Mica and Shore from the three PARTS arrays and synthesizes the nine sound effects. No external recording, sample library or streaming service is used. The project uses [FFmpeg](https://ffmpeg.org/legal.html) with [libvorbis](https://xiph.org/vorbis/) during preparation only. The encoder executable is not distributed. The game ships its own Ogg Vorbis tracks and PCM effects with Godot's standard decoders. The default Godot font and notices are covered by the engine attribution above.
+
+## 0.3.0 — selective design and engineering skills
+
+Project-local Godot adaptations, not full installations or runtime dependencies. Original selected documentation and licenses are retained in `.agents/third-party/`; only the compact adapted manifests under `.agents/skills/` are active. Upstream examples are reference material, not instructions to run installers, delete code, delegate or change unrelated systems. No upstream scripts, binaries, datasets, browser instruments, web frameworks or fonts were added.
+
+### impeccable
+- Source: https://github.com/pbakaus/impeccable/tree/5b8a57f563a217cdae9328ffe7adaae972be7b5c
+- License: Apache-2.0 (NOTICE retained); see .agents/third-party/impeccable/LICENSE.
+- Pinned revision: `5b8a57f563a217cdae9328ffe7adaae972be7b5c`.
+
+| Original path | Git blob SHA | Local file |
+|---|---|---|
+| `LICENSE` | `bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9` | `.agents/third-party/impeccable/LICENSE` |
+| `NOTICE.md` | `b3b0b36f8cacff90fe8fab2c9a17c69b0365cea6` | `.agents/third-party/impeccable/NOTICE.md` |
+| `.agents/skills/impeccable/reference/audit.native.md` | `2cb76c8fdcf505dacb05f7ce194a1c596d2bd018` | `.agents/third-party/impeccable/audit.native.md` |
+| `.agents/skills/impeccable/reference/polish.md` | `dec744b8a6746ce73e23c5d759649c439dd9c11b` | `.agents/third-party/impeccable/polish.md` |
+| `.agents/skills/impeccable/reference/android.md` | `32a5cf7ccfd78afe659f10f80cca6bbb3ef7de69` | `.agents/third-party/impeccable/android.md` |
+
+### superpowers
+- Source: https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195
+- License: MIT; see .agents/third-party/superpowers/LICENSE.
+- Pinned revision: `522986dabe61efd8bee711a6ffe30df679cf6195`.
+
+| Original path | Git blob SHA | Local file |
+|---|---|---|
+| `LICENSE` | `abf0390320aa14406af7a520b9b0739fdda9bf08` | `.agents/third-party/superpowers/LICENSE` |
+| `skills/systematic-debugging/SKILL.md` | `49ac00f03e8d6cd4e5bcc231baab562530e0841d` | `.agents/third-party/superpowers/systematic-debugging.md` |
+| `skills/test-driven-development/SKILL.md` | `46838cc9e893c06259e3bdad0fc2425b36242f15` | `.agents/third-party/superpowers/test-driven-development.md` |
+| `skills/verification-before-completion/SKILL.md` | `7d45333cc4a49c57a80df6c1fe2fa777a207afbc` | `.agents/third-party/superpowers/verification-before-completion.md` |
+
+### ui-ux-pro-max
+- Source: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/336a501bafa5d34c3d91f39b45d35636d410252b
+- License: MIT; see .agents/third-party/ui-ux-pro-max/LICENSE.
+- Pinned revision: `336a501bafa5d34c3d91f39b45d35636d410252b`.
+
+| Original path | Git blob SHA | Local file |
+|---|---|---|
+| `LICENSE` | `1e71cbf26660f31903807d099fe902c098fc7e4c` | `.agents/third-party/ui-ux-pro-max/LICENSE` |
+| `.claude/skills/ui-ux-pro-max/references/pro-rules.md` | `8e4295f0f0dc514516b2ad6943e343877d394bb2` | `.agents/third-party/ui-ux-pro-max/pro-rules.md` |
