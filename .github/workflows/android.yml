@@ -22,7 +22,6 @@ jobs:
         run: |
           sudo sh scripts/engine.sh
           if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; fi
-          python3 .agents/skills/godot-nodes-scenes/scripts/check_godot_project.py game --strict
           bash scripts/test.sh
       - name: Export development APK
         run: |

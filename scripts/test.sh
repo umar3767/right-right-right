@@ -8,6 +8,7 @@ check() {
   if grep -E '(SCRIPT ERROR|^ERROR:|^FAIL )' "$log"; then exit 1; fi
 }
 check bake --script ../scripts/bake.gd
+python3 .agents/skills/godot-nodes-scenes/scripts/check_godot_project.py game --strict
 check import --import
 check core --script ../tests/core.gd
 check vehicle --script ../tests/vehicle.gd
