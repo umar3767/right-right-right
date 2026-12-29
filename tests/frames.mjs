@@ -21,11 +21,12 @@ await rejected(new Uint8Array(5))
 await rejected(' '.repeat(770))
 await rejected(JSON.stringify({op:'create',ver:1}),'version')
 await rejected(JSON.stringify({op:'create',ver:2}),'version')
-await rejected(JSON.stringify({op:'join',ver:3,code:'xx'}),'code')
-await rejected(JSON.stringify({op:'join',ver:3,code:[]}),'code')
+await rejected(JSON.stringify({op:'create',ver:3}),'version')
+await rejected(JSON.stringify({op:'join',ver:4,code:'xx'}),'code')
+await rejected(JSON.stringify({op:'join',ver:4,code:[]}),'code')
 const ws=new WebSocket(url)
 let closed=false
-ws.onopen=()=>ws.send(JSON.stringify({op:'create',ver:3}))
+ws.onopen=()=>ws.send(JSON.stringify({op:'create',ver:4}))
 ws.onmessage=async ({data})=>{
   const {session}=JSON.parse(data)
   if(session) for(let seq=1;seq<=104 && ws.readyState===1;seq++) {

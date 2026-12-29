@@ -10,7 +10,7 @@ const tap=async(x,y)=>{adb('shell','input','tap',String(x),String(y));await dela
 const ws=new WebSocket('ws://127.0.0.1:9080/')
 let session,code,seq=0,state
 const send=(op,data={})=>ws.send(JSON.stringify({op,session,seq:++seq,...data}))
-ws.onopen=()=>send('create',{ver:3})
+ws.onopen=()=>send('create',{ver:4})
 ws.onmessage=({data})=>{
   const m=JSON.parse(data)
   if(m.session) ({session,code}=m)
@@ -48,23 +48,23 @@ try {
   console.log('Shared ride distance',state.state.dist)
   await delay(3000)
   adb('shell','screencap','-p','/data/local/tmp/ride.png')
-  adb('pull','/data/local/tmp/ride.png','build/stage01-android-ride.png')
+  adb('pull','/data/local/tmp/ride.png','build/stage02-android-ride.png')
   if(process.argv.includes('--resume')){
     await tap(80,428)
     await until(()=>state.warn==='left','navigator message')
-    const pid=adb('shell','pidof','games.rrr.right.preview01').trim()
+    const pid=adb('shell','pidof','games.rrr.right.preview02').trim()
     adb('shell','input','keyevent','HOME')
     await until(()=>state.paused?.[1] || state.wait,'background pause')
     const tick=state.state.tick
     await delay(12500)
     assert.equal(state.state.tick,tick)
     const disconnected=state.wait
-    adb('shell','am','start','-W','-n','games.rrr.right.preview01/com.godot.game.GodotAppLauncher')
+    adb('shell','am','start','-W','-n','games.rrr.right.preview02/com.godot.game.GodotAppLauncher')
     await until(()=>!state.wait && state.paused?.[1],'return paused')
-    assert.equal(adb('shell','pidof','games.rrr.right.preview01').trim(),pid)
+    assert.equal(adb('shell','pidof','games.rrr.right.preview02').trim(),pid)
     await delay(1800)
     adb('shell','screencap','-p','/data/local/tmp/return.png')
-    adb('pull','/data/local/tmp/return.png','build/stage01-android-return.png')
+    adb('pull','/data/local/tmp/return.png','build/stage02-android-return.png')
     await tap(600,176)
     await until(()=>!state.paused[1] && state.state.tick>tick,'resume shared run')
     console.log('PASS manual warning, Home, frozen tick, same process, resume. Socket dropped:',disconnected)

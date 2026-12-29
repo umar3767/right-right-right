@@ -10,7 +10,7 @@ if (process.send) {
     if (op==='drop') return ws.close()
     if (['create','resume','join'].includes(op)) {
       ws=new WebSocket(url)
-      ws.onopen=()=>ws.send(JSON.stringify({op,ver:3,code,token,...data}))
+      ws.onopen=()=>ws.send(JSON.stringify({op,ver:4,code,token,...data}))
       ws.onerror=e=>process.send({error:e.message})
       ws.onmessage=({data})=>{
         const m=JSON.parse(data)

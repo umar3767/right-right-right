@@ -1,7 +1,7 @@
 extends RefCounted
 # The independent coordinate s increases towards world -Z. All clients sample
 # the same curves and subtract the current chunk before converting to Vector3.
-const VERSION = 3
+const VERSION = 4
 const CHUNK = 48
 var key: int
 var biome: int

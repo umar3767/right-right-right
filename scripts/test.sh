@@ -12,6 +12,7 @@ python3 .agents/skills/godot-nodes-scenes/scripts/check_godot_project.py game --
 check import --import
 check core --script ../tests/core.gd
 check vehicle --script ../tests/vehicle.gd
+check rails --script ../tests/rails.gd
 check extended --script ../tests/extended.gd
 check glass --script ../tests/glass.gd
 check shutdown --script ../tests/shutdown.gd
@@ -20,6 +21,7 @@ check long --script ../tests/long.gd
 # A script can stop before quit() and still leave a successful process exit.
 grep -Eq '^core checks=[1-9][0-9]* failures=0$' build/core.log
 grep -Eq '^vehicle checks=[1-9][0-9]* failures=0$' build/vehicle.log
+grep -Eq '^rails checks=[1-9][0-9]* failures=0$' build/rails.log
 grep -Eq '^extended checks=[1-9][0-9]* failures=0$' build/extended.log
 grep -Eq '^glass checks=[1-9][0-9]* failures=0$' build/glass.log
 grep -Fx 'menu exit with radio' build/shutdown.log

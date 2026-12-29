@@ -8,7 +8,7 @@ function connect(op,data={}){
   const ws=new WebSocket(url)
   const client={ws}
   clients.push(client)
-  ws.onopen=()=>ws.send(JSON.stringify({op,ver:3,...data}))
+  ws.onopen=()=>ws.send(JSON.stringify({op,ver:4,...data}))
   ws.onmessage=event=>{
     const m=JSON.parse(event.data)
     if(m.session) client.auth=m

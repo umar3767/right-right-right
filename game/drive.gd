@@ -20,6 +20,9 @@ var reverse=0.0
 var peak=0.0
 var tip_time=0.0
 var contacts={}
+var scrape=0.0
+var resistance=0.0
+var rubbing=0.0
 var last_event_tick=-1
 var cached_index=null
 var objects=[]
@@ -44,15 +47,16 @@ func impact(normal_speed:float,rigidity=1.0):
 		state.impact+=1
 	bounce=minf(normal_speed,12)*0.047
 	var energy=0.5*MASS*normal_speed*normal_speed*rigidity
-	# Permanent loss of engine output and grip beyond elastic bumper travel.
-	# Only a single severe impulse can end a run by collision.
-	state.damage=minf(1,state.damage+maxf(0,energy-6000)/96000)
-	if energy>=CRUSH_J:
+	apply_damage(maxf(0,energy-6000)/96000,energy>=CRUSH_J)
+
+func apply_damage(amount,severe=false):
+	state.damage=minf(1,state.damage+amount)
+	if severe or state.damage>=1:
 		state.over=true
-		state.reason="crash"
-		state.damage=1
-		state.v=0
-		lateral_v=0
+		state.reason="crash" if severe else "damage"
+		state.damage=1.0
+		state.v=0.0
+		lateral_v=0.0
 
 func gearbox(dt):
 	var a=state
@@ -91,7 +95,7 @@ func integrate(dt):
 	a.time+=dt
 	var edge=absf(road.lateral(a.s,a.x))
 	var loose=smoothstep(3.85,5.1,edge)
-	var grip=road.grip(a.s)*(1-0.16*a.damage)*(1-0.27*loose)
+	var grip=road.grip(a.s)*(1-0.29*a.damage)*(1-0.27*loose)
 	var previous=a.v
 	a.throttle=maxf(pedal,0)
 	a.wheel=move_toward(a.wheel,steer,dt*(5.6 if absf(steer)<absf(a.wheel) else 4.2))
@@ -103,7 +107,7 @@ func integrate(dt):
 		a.v=move_toward(a.v,-5.0 if reverse>0.6 else 0.0,dt*(3 if reverse>0.6 else -pedal*9.35*grip))
 	else:
 		reverse=0
-		var thrust=minf(4950,72000/maxf(1,absf(a.v)))*(1-0.42*a.damage)
+		var thrust=minf(4950,72000/maxf(1,absf(a.v)))*(1-0.65*a.damage)
 		var force=thrust*pedal*(0.18 if shifting>0 else 1.0)
 		var drag=225+0.52*a.v*a.v
 		var accel=minf(4.9*grip,(force-drag)/MASS)
@@ -116,7 +120,7 @@ func integrate(dt):
 	var longitudinal=(a.v-previous)/dt
 	# Bicycle model, steering rack softens with speed. The friction circle
 	# limits cornering under braking. Unloaded rear axle rotates more easily.
-	var lock=0.50/(1+0.0075*speed*speed)
+	var lock=0.50*(1-0.31*a.damage)/(1+0.0075*speed*speed)
 	var demand=tan(a.wheel*lock)*a.v/BASE
 	var load=demand*a.v/G
 	var transfer=clampf(-longitudinal*0.53/(G*BASE),-0.13,0.21)
@@ -144,6 +148,7 @@ func integrate(dt):
 	# Limit corner travel to less than the rounding radius, even in reverse.
 	var steps=maxi(1,ceili((speed+absf(lateral_v)+2.25*absf(yaw_rate))*dt/0.18))
 	var h=dt/steps
+	scrape=0.0
 	for j in steps:
 		a.yaw=clampf(a.yaw+h*yaw_rate,-1.32,1.32)
 		forward=Vector2(sin(a.yaw),cos(a.yaw))
@@ -156,6 +161,16 @@ func integrate(dt):
 			boundaries()
 		if a.over:
 			break
+	# Only actual loaded contacts wear the body. Integrate the strongest
+	# sliding contact once per physics interval, independent of segment count.
+	# Resistance decays between bounces, with no wear in free flight.
+	if not a.over:
+		rubbing=clampf(rubbing+dt*(1 if scrape>0 else -0.18),0,0.12)
+		scrape*=0.42+0.58*smoothstep(0,0.12,rubbing)
+		resistance=maxf(scrape,move_toward(resistance,0,dt*4.0))
+		a.v=move_toward(a.v,0,dt*resistance*7.5)
+		if scrape>0:
+			apply_damage(dt*scrape*0.87)
 	if a.s>peak:
 		a.dist+=minf(a.s-peak,maxf(0,a.s-start))*sqrt(1+road.slope(a.s)**2)
 		peak=a.s
@@ -253,6 +268,10 @@ func resolve(n,arm,depth,id,rigidity):
 		if a.over:
 			return
 	var tangent=velocity+n*closing
+	if id.begins_with("edge") or id.begins_with("end"):
+		var sliding=clampf((tangent.length()-0.7)/9.0,0,1.8)
+		var load=0.65+0.35*minf(1,closing/0.25)
+		scrape=maxf(scrape,sliding*rigidity*load)
 	var impulse=MASS*closing*(1.08 if fresh else 1.0)
 	var friction=minf(tangent.length()*MASS,impulse*0.39)
 	var change=n*impulse-tangent.normalized()*friction
