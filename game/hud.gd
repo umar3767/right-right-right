@@ -260,7 +260,7 @@ func driving():
 	if a.damage>0:
 		var shade=GOLD if a.damage<0.65 else Color("ff745c")
 		draw_rect(Rect2(inset,61,173,34),DARK)
-		text_at(t("Урон ","Damage ")+str(roundi(a.damage*100))+"%",inset,85,18,shade,173)
+		text_at(t("Потеря тяги","Power loss"),inset,85,18,shade,173)
 	if not app.warning.is_empty() and (app.link or app.elapsed<app.until):
 		var idx=["left","right","slow","stop"].find(app.warning)
 		if idx>=0:

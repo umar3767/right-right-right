@@ -76,5 +76,7 @@ func run():
 			await process_frame
 	app.queue_free()
 	await process_frame
+	# Flush the nine effect players and the radio on the mixer thread.
+	await create_timer(0.35).timeout
 	print("glass checks=",checks," failures=",failures)
 	quit(int(failures>0))
