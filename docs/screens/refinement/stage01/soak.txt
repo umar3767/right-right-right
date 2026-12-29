@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+minute=1 n=3563 tick=3574 metres=587 chunks=7 draws=42 bytes=64262078 p50=16.661 p95=16.935 p99=17.157 worst=592.577
+minute=2 n=3597 tick=7172 metres=1190 chunks=7 draws=42 bytes=65389183 p50=16.646 p95=16.957 p99=17.143 worst=73.486
+minute=3 n=3582 tick=10762 metres=1790 chunks=7 draws=42 bytes=65345651 p50=16.649 p95=16.994 p99=17.202 worst=299.461
+minute=4 n=3600 tick=14363 metres=2393 chunks=7 draws=42 bytes=66992031 p50=16.654 p95=16.968 p99=17.131 worst=45.152
+minute=5 n=3600 tick=17963 metres=2995 chunks=7 draws=42 bytes=64320519 p50=16.664 p95=16.792 p99=16.944 worst=24.018
+minute=6 n=3568 tick=21539 metres=3594 chunks=7 draws=42 bytes=65742571 p50=16.665 p95=16.885 p99=17.236 worst=531.977
+minute=7 n=3599 tick=25137 metres=4196 chunks=7 draws=42 bytes=64717111 p50=16.663 p95=16.979 p99=17.464 worst=58.351
+minute=8 n=3600 tick=28737 metres=4799 chunks=7 draws=42 bytes=64717367 p50=16.668 p95=16.825 p99=17.032 worst=18.303
+minute=9 n=3600 tick=32337 metres=5402 chunks=7 draws=42 bytes=64716315 p50=16.666 p95=16.813 p99=16.994 worst=17.686
+minute=10 n=3600 tick=35937 metres=6005 chunks=7 draws=42 bytes=65784795 p50=16.665 p95=16.798 p99=16.983 worst=17.744
+minute=11 n=3601 tick=39538 metres=6608 chunks=7 draws=42 bytes=65785363 p50=16.667 p95=16.812 p99=17.063 worst=17.649
+minute=12 n=3600 tick=43138 metres=7210 chunks=7 draws=42 bytes=67386475 p50=16.665 p95=16.816 p99=17.019 worst=18.632
+minute=13 n=3575 tick=46718 metres=7809 chunks=7 draws=42 bytes=64673499 p50=16.665 p95=17.025 p99=17.293 worst=423.763
+minute=14 n=3600 tick=50316 metres=8411 chunks=7 draws=42 bytes=65784795 p50=16.667 p95=16.82 p99=17.062 worst=23.84
+minute=15 n=3600 tick=53916 metres=9013 chunks=7 draws=42 bytes=64716651 p50=16.665 p95=16.863 p99=17.073 worst=18.027
+minute=16 n=3583 tick=57506 metres=9615 chunks=7 draws=42 bytes=65741899 p50=16.664 p95=16.904 p99=17.164 worst=297.283
+minute=17 n=3600 tick=61106 metres=10218 chunks=7 draws=42 bytes=64716663 p50=16.663 p95=16.931 p99=17.145 worst=18.572
+minute=18 n=3587 tick=64700 metres=10820 chunks=7 draws=42 bytes=63485711 p50=16.664 p95=16.893 p99=17.19 worst=236.641
+minute=19 n=3600 tick=68300 metres=11422 chunks=7 draws=42 bytes=65785711 p50=16.664 p95=16.805 p99=17.01 worst=18.187
+minute=20 n=3601 tick=71900 metres=12025 chunks=7 draws=42 bytes=63531283 p50=16.665 p95=16.814 p99=16.976 worst=17.428
+minute=21 n=3600 tick=75500 metres=12628 chunks=7 draws=42 bytes=64717739 p50=16.664 p95=16.819 p99=17.033 worst=17.587
+minute=22 n=3589 tick=79096 metres=13229 chunks=7 draws=42 bytes=63487563 p50=16.665 p95=16.822 p99=17.06 worst=207.209
+minute=23 n=3600 tick=82696 metres=13832 chunks=7 draws=42 bytes=64716663 p50=16.666 p95=16.782 p99=17.094 worst=18.163
+minute=24 n=3600 tick=86296 metres=14434 chunks=7 draws=42 bytes=65785399 p50=16.665 p95=16.803 p99=17.14 worst=17.967
+minute=25 n=3583 tick=89893 metres=15037 chunks=7 draws=42 bytes=64673847 p50=16.664 p95=17.063 p99=17.235 worst=176.185
+minute=26 n=3600 tick=93493 metres=15640 chunks=7 draws=42 bytes=63530231 p50=16.639 p95=17.153 p99=17.378 worst=18.525
+minute=27 n=3600 tick=97092 metres=16243 chunks=7 draws=42 bytes=65786287 p50=16.656 p95=17.154 p99=17.323 worst=20.879
+minute=28 n=3601 tick=100693 metres=16845 chunks=7 draws=42 bytes=63532007 p50=16.669 p95=17.075 p99=17.225 worst=17.809
+minute=29 n=3600 tick=104293 metres=17448 chunks=7 draws=42 bytes=64716663 p50=16.669 p95=17.063 p99=17.258 worst=18.656
+minute=30 n=3600 tick=107892 metres=18051 chunks=7 draws=42 bytes=63528927 p50=16.666 p95=16.999 p99=17.268 worst=20.372
+elapsed_ms=1800011 metres=18051.1961399436 frames=107829 over_50ms=13 worst_ms=592.577 at_s=0.04038911859971 fallback=false resolution=(1152, 540)

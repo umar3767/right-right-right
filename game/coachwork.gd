@@ -84,4 +84,3 @@ func hoop(center,radius,tube,color,n=40):
 func put(parent):
 	st.index()
 	return super(parent)
-
