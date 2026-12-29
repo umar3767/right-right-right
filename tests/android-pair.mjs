@@ -32,7 +32,7 @@ try {
   }
   await tap(325,370)
   await until(()=>state?.ready?.length===2,'Android join')
-  console.log('Android joined v2 WSS')
+  console.log('Android joined v3 localhost via adb reverse')
   send('ready')
   await delay(2500)
   await tap(190,300)
@@ -48,7 +48,7 @@ try {
   console.log('Shared ride distance',state.state.dist)
   await delay(3000)
   adb('shell','screencap','-p','/data/local/tmp/ride.png')
-  adb('pull','/data/local/tmp/ride.png','build/android-ride.png')
+  adb('pull','/data/local/tmp/ride.png','build/stage01-android-ride.png')
   if(process.argv.includes('--resume')){
     await tap(80,428)
     await until(()=>state.warn==='left','navigator message')
@@ -64,7 +64,7 @@ try {
     assert.equal(adb('shell','pidof','games.rrr.right.preview01').trim(),pid)
     await delay(1800)
     adb('shell','screencap','-p','/data/local/tmp/return.png')
-    adb('pull','/data/local/tmp/return.png','build/android-return.png')
+    adb('pull','/data/local/tmp/return.png','build/stage01-android-return.png')
     await tap(600,176)
     await until(()=>!state.paused[1] && state.state.tick>tick,'resume shared run')
     console.log('PASS manual warning, Home, frozen tick, same process, resume. Socket dropped:',disconnected)

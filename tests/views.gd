@@ -120,6 +120,7 @@ func run():
 	app.ride(303)
 	for i in 3:
 		app.d=i
+		app.ride(303)
 		await shot("driver"+str(i))
 	app.pref.mode=2
 	app.a.damage=0.7

@@ -35,14 +35,21 @@ if ($LASTEXITCODE) { throw "Asset bake failed" }
 if ($LASTEXITCODE) { throw "Import failed" }
 & $godot --headless --path game --export-debug Android $apk
 if ($LASTEXITCODE) { throw "Export failed" }
-& apksigner.bat verify --verbose $apk
+& apksigner.bat verify --verbose --print-certs $apk
 if ($LASTEXITCODE) { throw "Signature failed" }
 $info = & aapt.exe dump badging $apk
 $info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
 if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
-if (!($info -match "^package: name='games.rrr.right' versionCode='2' versionName='0.2.0-rc1'") -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
+if (!($info -like "package: name='games.rrr.right.preview01' versionCode='3' versionName='0.3.0-rc1'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
 $actual = $info | Where-Object { $_ -match "^uses-permission:" } | Sort-Object
 if (Compare-Object @("uses-permission: name='android.permission.INTERNET'", "uses-permission: name='android.permission.VIBRATE'") $actual) { throw "Permission mismatch" }
 $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  RightRightRight.apk" | Set-Content build/SHA256SUMS -Encoding ascii
 Write-Output $hash
+$desktop = "$PWD/build/RightRightRight-01.exe"
+foreach ($name in "windows_release_x86_64.exe","windows_release_x86_64_console.exe") {
+    if (!(Test-Path "$target/$name")) { Copy-Item "$templates/$name" $target }
+}
+& $godot --headless --path game --export-release Windows $desktop
+if ($LASTEXITCODE -or !(Test-Path $desktop)) { throw "Windows export failed" }
+Get-FileHash $desktop -Algorithm SHA256 | Format-List

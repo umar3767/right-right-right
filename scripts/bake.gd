@@ -70,23 +70,51 @@ func save(resource,name):
 		quit(1)
 
 func masks():
-	var mud=[]
 	var rng=RandomNumberGenerator.new()
 	rng.seed=9123
+	var clay=FastNoiseLite.new()
+	clay.seed=7201
+	clay.frequency=0.012
+	clay.fractal_octaves=5
+	var masks=[]
 	for i in 3:
-		mud.append(Image.create(456,248,false,Image.FORMAT_RGBA8))
-	for y in range(0,155):
-		for x in range(0,456):
-			var dx=x-228.0
-			var dy=y-84.0
-			var a=Vector2(dx/199,dy/68).length()
-			var texture=0.049*sin(x*0.134+y*0.12)+0.048*cos(y*0.21+x*0.09)+rng.randf_range(-0.086,0.086)
-			var shade=rng.randf_range(0,0.046)+0.017*sin(x*0.032+y*0.17)+0.019*cos(dx*0.12+sin(dy/8))+0.014*cos(Vector2(dx+64,dy-93).length()*0.38+0.8*sin(dx/16))
+		masks.append(Image.create(768,384,false,Image.FORMAT_RGBA8))
+	for y in 384:
+		for x in 768:
+			var patch=clay.get_noise_2d(x,y)
+			var grit=clay.get_noise_2d(x*5,y*5)
+			var run=clay.get_noise_2d(x*8,y*0.85)
+			var arc=Vector2(x-206,y-424).length()+grit*2
+			var wiped=smoothstep(115,121,arc)*(1-smoothstep(366,371,arc))
+			var streak=wiped*(0.054+0.019*sin(arc*0.52)+0.013*cos(arc*2.1))
+			var grain=rng.randf_range(-0.034,0.034)
+			var value=0.34+patch*0.34+grit*0.14+run*0.075+grain+streak
+			var edge=minf(minf(x,767-x)*1.25,minf(y,383-y))
+			# Only the upper seal can have pinholes. Lower, forward sightlines
+			# and the centre of the screen stay solid at every difficulty.
+			var depth=edge+patch*23+grit*13+run*8+grain*240
+			var c=Color("291d19").lerp(Color("c19a68"),clampf(value,0,1))
+			if grit+run*0.38>0.39:
+				c=c.darkened(0.23)
 			for i in 3:
-				if a+texture<0.84+i*0.13 or (absf(dy)<36+i*6 and absf(dx)<124+i*24):
-					mud[i].set_pixel(x,y,Color("49372b").lightened(shade))
+				if y<98 and depth<32-i*10:
+					continue
+				masks[i].set_pixel(x,y,c.darkened(0.32*(1-smoothstep(8,48,depth))))
+	# Fine pebbled vinyl, brushed trim and upholstery in three padded bands.
+	var atlas=Image.create(256,384,false,Image.FORMAT_RGB8)
+	for y in 384:
+		for x in 256:
+			var v=rng.randf_range(0.79,1.0)
+			if y>=256:
+				v-=0.085*sin(x*1.47+y*0.84)
+			elif y>=128:
+				v=0.95+0.03*sin(y*2.12)+0.02*clay.get_noise_2d(x,y*30)
+			atlas.set_pixel(x,y,Color(v,v,v))
+	atlas.generate_mipmaps()
+	save(ImageTexture.create_from_image(atlas),"trim")
 	for i in 3:
-		save(ImageTexture.create_from_image(mud[i]),"mud%d"%i)
+		masks[i].generate_mipmaps()
+		save(ImageTexture.create_from_image(masks[i]),"mud%d"%i)
 
 func effects():
 	var rng=RandomNumberGenerator.new()

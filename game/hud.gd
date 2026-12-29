@@ -13,7 +13,6 @@ var pan=Vector2.ZERO
 var zoom=1.0
 var big=false
 var inset=32.0
-var mud=[]
 var rain=0.0
 var center=Vector2.ZERO
 var radius=86.0
@@ -45,8 +44,6 @@ func reset():
 
 func _ready():
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-	for i in 3:
-		mud.append(load("res://baked/mud%d.res"%i))
 
 func text_at(s,x,y,pt=22,col=PAPER,span=-1):
 	draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if span>0 else HORIZONTAL_ALIGNMENT_LEFT,span,pt,col)
@@ -222,13 +219,7 @@ func driving():
 	var h=size.y
 	var a=app.a
 	var o=app.pref
-	var wet=rain
-	if wet>0:
-		for j in int(wet*72):
-			var p=Vector2(fposmod(j*119.1,w),fposmod(j*71+a.time*470,h*0.58))
-			draw_line(p,p+Vector2(-3,13),Color("d6f1ff73"),1.4)
 	if app.driver:
-		draw_texture_rect(mud[app.d],Rect2(Vector2.ZERO,size),false)
 		var f=0.9+o.size*0.1
 		radius=89*f
 		center=Vector2(inset+radius+21,h-radius-26)
@@ -284,8 +275,9 @@ func map_view():
 	var r=app.sim.road
 	var w=size.x
 	var h=size.y
-	var pos=app.camera.unproject_position(app.car.gps.global_position)
-	var f=h*0.243
+	var device=app.car.gps
+	var pos=app.camera.unproject_position(device.to_global(Vector3(0,0,0.042)))
+	var f=pos.distance_to(app.camera.unproject_position(device.to_global(Vector3(0.135,0,0.042))))/0.77
 	var rect=Rect2(pos-Vector2(0.77,0.45)*f,Vector2(1.54,0.90)*f)
 	if big:
 		rect=Rect2(w*0.47,h*0.16,w*0.53-inset-86,h*0.66)
@@ -345,7 +337,10 @@ func tilt():
 
 func steering(dt):
 	var o=app.pref
-	if tilt():
+	var keys=int(Input.is_action_pressed("ui_right"))-int(Input.is_action_pressed("ui_left"))
+	if keys:
+		wheel=move_toward(wheel,keys,dt*(2+o.gain))
+	elif tilt():
 		var v=gravity_value().normalized().x-o.zero
 		var dead=0.03*(o.dead+1)
 		var goal=signf(v)*maxf(absf(v)-dead,0)*(1.8+0.62*o.gain)
@@ -358,9 +353,9 @@ func steering(dt):
 	return wheel
 
 func gas():
-	if fingers.values().has("brake"):
+	if fingers.values().has("brake") or Input.is_action_pressed("ui_down"):
 		return -1
-	return 1 if fingers.values().has("gas") else 0
+	return 1 if fingers.values().has("gas") or Input.is_action_pressed("ui_up") else 0
 
 func _input(e):
 	if e is InputEventScreenTouch and (not e.pressed or e.canceled):

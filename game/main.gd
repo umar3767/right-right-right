@@ -41,6 +41,9 @@ var until=0.0
 var radio=preload("res://radio.gd").new()
 var slow=0.0
 var fallback=false
+var head=Vector3.ZERO
+var last_impact=0
+var kick=0.0
 
 func _ready():
 	saved.load("user://road.cfg")
@@ -163,7 +166,10 @@ func ride(k):
 	world=World.new()
 	stage.add_child(world)
 	world.setup(sim.road,pref.quality)
-	car.build(false,driver)
+	car.build(false,driver,d,pref.quality)
+	head=Vector3.ZERO
+	last_impact=0
+	kick=0
 	lights=SpotLight3D.new()
 	lights.position=Vector3(0,0.81,-2.2)
 	lights.rotation.x=-0.052
@@ -175,7 +181,7 @@ func ride(k):
 	car.add_child(lights)
 	audio=Sound.new()
 	stage.add_child(audio)
-	camera.fov=68
+	camera.fov=66
 	env.fog_density=[0.015,0.012,0.009][pref.quality]
 	env.ambient_light_energy=0.83
 
@@ -318,8 +324,7 @@ func _process(dt):
 		car.rotation.z=a.get("roll",0.0)
 		car.position.y=a.travel
 		car.rotation.x=a.pitch+atan((r.height(a.s+2)-r.height(a.s-2))/4.0)
-		var shake=0 if pref.reduced else sin(a.s*1.2)*pref.shake*minf(absf(a.v)*0.00021,0.005)
-		camera.transform=car.transform*Transform3D(Basis(Vector3.RIGHT,-0.185+shake),Vector3(-0.39 if driver else 0.39,1.293+shake,0.146))
+		update_camera(dt)
 		var wet=r.weather(a.s)
 		var tunnel=r.structure(floori(a.s/48))==2
 		if tunnel:
@@ -354,3 +359,16 @@ func _process(dt):
 			sun.shadow_enabled=false
 			Engine.max_fps=30
 	ui.queue_redraw()
+
+func update_camera(dt):
+	if last_impact!=a.impact:
+		last_impact=a.impact
+		kick=0.014
+	kick*=exp(-10*dt)
+	var motion=0.0 if pref.reduced else pref.shake*0.72
+	var bump=sin(a.s*1.2)*minf(absf(a.v)*0.00016,0.004)
+	var target=Vector3(-a.roll*0.22,bump-a.travel*0.37,a.pitch*0.58)*motion
+	head=Vector3.ZERO if pref.reduced else head.lerp(target,1-exp(-10*dt))
+	var eye=Vector3(-0.39 if driver else 0.39,1.302,0.262)+head
+	var pose=Basis.from_euler(Vector3(-0.211+head.z*0.52-kick*motion,0,-head.x*0.76))
+	camera.transform=car.transform*Transform3D(pose,eye)

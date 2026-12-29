@@ -20,162 +20,337 @@ var gps
 var traveler
 var home=false
 
-func build(garage,driver=true):
+const Body=preload("res://coachwork.gd")
+var drops
+var glass
+var muddy=false
+var resolution=1
+
+func build(garage,driver=true,difficulty=1,quality=1):
 	home=garage
-	var m=Batch.new()
-	if not garage:
-		m.box(0,0.64,0,1.78,0.10,3.56,TRIM)
-		m.loft([[0,0.865,-1.427,1.77,0.98],[0,0.925,-1.427,1.69,0.98]],MILK)
+	muddy=not garage and driver
+	resolution=quality
+	var m=Body.new(quality)
+	m.band=1
+	if garage:
+		exterior(m)
 	else:
-		m.loft([[0,0.22,0,1.69,3.54],[0,0.48,0,1.85,3.91],[0,0.87,0.03,1.8,3.83],[0,0.94,0.06,1.76,3.47]],MILK)
-	for x in [-0.58,0.58]:
-		m.loft([[x,0.918,-1.42,0.139,0.87],[x,0.957,-1.37,0.065,0.72]],"356eb9")
-		for j in 5:
-			m.box(x*0.52,0.947,-1.13-0.043*j,0.18,0.012,0.022,INK)
-	m.box(0,0.56,0,1.87,0.085,3.95,INK)
-	m.box(0,0.37,-1.96,1.91,0.17,0.14,TRIM)
-	m.box(0,0.69,-1.925,1.74,0.235,0.062,INK)
-	for j in 4:
-		m.box(0,0.61+j*0.045,-1.961,0.72,0.015,0.025,"77726b")
-	m.box(0,0.36,-2.04,0.76,0.124,0.04,INK)
-	for j in 11:
-		m.box((j-5)*0.061,0.36,-2.065,0.014,0.117,0.015,"525760")
+		m.pad(0,0.42,0,1.8,0.08,3.48,0.05,INK)
+	# Crown and two press lines run into the scuttle.
+	m.shell([[0,0.817,-1.381,1.78,1.136,0.127],[0,0.884,-1.381,1.74,1.05,0.108],
+		[0,0.919,-1.35,1.55,0.94,0.08],[0,0.947,-1.27,1.23,0.78,0.06]],"2765b4",5)
 	for side in [-1,1]:
-		m.rod(Vector3(side*0.63,0.39,-2.029),Vector3(side*0.63,0.39,-2.062),0.125,0.125,INK,12)
-		m.rod(Vector3(side*0.63,0.39,-2.062),Vector3(side*0.63,0.39,-2.071),0.088,0.088,"ffda8a",12)
-		m.box(side*0.932,0.46,0,0.043,0.047,2.97,"f9e3ae")
-		m.box(side*0.923,0.697,0.62,0.014,0.033,2.47,"568acd")
-		m.box(side*0.936,0.68,0.52,0.02,0.39,0.011,INK)
-		m.box(0.586*side,0.71,-1.968,0.38,0.159,0.034,"fff5cf")
-		m.box(0.831*side,0.71,-1.968,0.093,0.159,0.034,"ec862b")
-		m.box(0.68*side,0.71,1.949,0.41,0.21,0.07,"ba3823")
-		m.box(0.92*side,0.81,0.52,0.03,0.045,0.23,INK)
-		for z in [-1.23,1.23]:
-			for j in 10:
-				var p=Vector3(0,0.38,0).rotated(Vector3.RIGHT,(j-5)*0.31)
-				var q=p.rotated(Vector3.RIGHT,0.31)
-				var axle=Vector3(side*0.94,0.356,z)
-				m.rod(axle+p,axle+q,0.032,0.032,INK,5)
-			var w=Batch.new()
-			var dir=Vector3.RIGHT*side
-			w.rod(-dir*0.125,dir*0.125,0.355,0.355,"18191e",16)
-			w.rod(dir*0.125,dir*0.14,0.22,0.22,"b1ada0",12)
-			for j in 6:
-				var p=Vector3(0,0.14,0).rotated(dir,j*TAU/6)
-				w.rod(p+dir*0.14,p+dir*0.15,0.041,0.04,INK,5)
-			var tire=w.put(self)
-			tire.position=Vector3(side*0.837,0.36,z)
-			wheels.append(tire)
-		var x=side*0.87
-		m.rod(Vector3(x,0.89,-0.98),Vector3(x*0.85,1.56,-0.39),0.062,0.055,TRIM,5)
-		m.rod(Vector3(x,0.89,1.61),Vector3(x*0.85,1.56,1.19),0.105,0.07,MILK,5)
-		m.box(x*0.94,1.23,0.56,0.077,0.67,0.12,TRIM)
-		m.box(x,0.94,0.21,0.09,0.075,2.54,INK)
-		m.box(x*0.95,0.8,0,0.09,0.26,2.1,TRIM)
-		m.box(side*0.986,1.035,-0.745,0.28,0.145,0.13,INK)
-		m.box(side*0.986,1.035,-0.672,0.23,0.112,0.02,"727d82")
-		m.box(side*0.794,0.899,-0.17,0.038,0.049,0.36,"111317")
-		m.box(side*0.768,0.899,-0.16,0.033,0.02,0.13,"8f928e")
-		m.loft([[side*0.39,0.55,0.39,0.64,0.21],[side*0.39,1.24,0.54,0.56,0.16]],SEAT)
-		m.box(side*0.39,1.346,0.55,0.35,0.201,0.14,SEAT)
+		m.rod(Vector3(side*0.55,0.917,-1.751),Vector3(side*0.58,0.95,-0.988),0.006,0.018,"477dc0")
 		for j in 6:
-			m.box(side*0.39,0.7+j*0.084,0.302+j*0.018,0.5,0.012,0.025,"709091")
-	m.loft([[0,1.53,0.39,1.58,1.72],[0,1.6,0.39,1.43,1.58]],MILK)
-	m.box(0,1.503,-0.415,1.53,0.058,0.105,TRIM)
-	m.box(0,1.43,-0.492,0.034,0.17,0.04,INK)
-	m.box(0,1.384,-0.465,0.318,0.107,0.053,INK)
-	m.box(0,1.384,-0.434,0.293,0.084,0.01,"657272")
-	m.loft([[0,0.68,-0.708,1.69,0.56],[0,0.976,-0.732,1.75,0.54],[0,1.006,-0.74,1.72,0.47]],TRIM)
-	m.box(0,0.897,-0.433,1.67,0.026,0.027,"79736b")
-	for x in [-0.734,-0.071,0.076,0.724]:
-		m.box(x,0.947,-0.44,0.132,0.085,0.05,INK)
-		for j in 4:
-			m.box(x,0.918+j*0.018,-0.409,0.119,0.005,0.01,"77777d")
-	m.box(0,0.812,-0.414,0.277,0.112,0.056,INK)
-	m.box(0,0.833,-0.381,0.158,0.029,0.012,GOLD)
+			m.pad(side*0.32,0.951,-1.091-0.032*j,0.202,0.011,0.021,0.009,INK)
+		var x=side*0.87
+		m.shell([[x,0.89,-0.98,0.13,0.158,0.049],[x*0.95,1.162,-0.756,0.124,0.134,0.042],
+			[x*0.85,1.55,-0.39,0.122,0.155,0.048]],MILK)
+		m.rod(Vector3(x*0.966,0.89,-0.936),Vector3(x*0.818,1.52,-0.344),0.054,0.052,"35373d",10)
+		m.shell([[x,0.89,1.61,0.146,0.29,0.052],[x*0.85,1.57,1.154,0.118,0.196,0.043]],MILK)
+		m.shell([[x,0.93,0.56,0.09,0.129,0.027],[x*0.85,1.56,0.567,0.088,0.115,0.021]],TRIM)
+		m.pad(x,0.938,0.26,0.112,0.073,2.478,0.046,INK)
+		m.pad(x*0.959,0.776,0.12,0.13,0.3,2.18,0.054,TRIM)
+		m.pad(side*0.986,1.035,-0.745,0.302,0.164,0.149,0.066,INK)
+		m.pad(side*0.986,1.035,-0.672,0.24,0.12,0.02,0.009,"727d82")
+		m.pad(side*0.769,0.875,-0.17,0.052,0.067,0.32,0.025,"111317")
+		m.rod(Vector3(side*0.742,0.882,-0.26),Vector3(side*0.735,0.869,-0.095),0.012,0.009,"b6b6b2")
+		seat(m,side)
+	m.shell([[0,1.507,0.397,1.575,1.737,0.123],[0,1.567,0.39,1.563,1.691,0.14],
+		[0,1.603,0.39,1.413,1.572,0.21],[0,1.618,0.394,1.134,1.267,0.252]],MILK,5)
+	m.band=0
+	m.pad(0,1.503,-0.406,1.548,0.073,0.133,0.048,TRIM)
+	m.rod(Vector3(0,1.497,-0.465),Vector3(0,1.403,-0.472),0.026,0.016,INK)
+	m.pad(0,1.384,-0.465,0.331,0.113,0.066,0.029,INK)
+	m.pad(0,1.384,-0.434,0.297,0.084,0.011,0.005,"657272")
+	windscreen(difficulty)
+	cabin(m)
+	if not garage:
+		occupants(m,driver)
+		mirrors()
+	m.put(self)
+
+func exterior(m):
+	m.shell([[0,0.174,0,1.59,3.52,0.22],[0,0.26,0,1.75,3.74,0.192],
+		[0,0.48,0,1.844,3.91,0.131],[0,0.74,0,1.83,3.9,0.129],
+		[0,0.852,0.02,1.804,3.843,0.132],[0,0.921,0.056,1.75,3.57,0.14]],MILK,6)
+	m.pad(0,0.558,0,1.872,0.071,3.965,0.16,"1a202a")
+	m.pad(0,0.355,-1.88,1.88,0.232,0.29,0.126,"333940")
+	m.pad(0,0.27,-1.848,1.837,0.082,0.3,0.107,"171b20")
+	m.pad(0,0.35,1.832,1.855,0.193,0.326,0.127,TRIM)
+	m.pad(0,0.704,-1.932,1.761,0.233,0.099,0.048,"151a21")
+	m.pad(0,0.36,-2.021,0.785,0.128,0.039,0.019,"121419")
+	for j in 15:
+		m.box((j-7)*0.046,0.36,-2.043,0.009,0.107,0.012,"454851")
+	for j in 5:
+		m.pad(0,0.624+j*0.039,-1.983,0.731,0.013,0.027,0.006,"87888a")
+	m.rod(Vector3(0,0.703,-1.982),Vector3(0,0.703,-2.007),0.067,0.058,"d7d5c9",20)
+	m.rod(Vector3(0,0.703,-2.007),Vector3(0,0.703,-2.01),0.052,0.052,MILK,20)
+	for j in 3:
+		m.box((j-1)*0.021,0.706,-2.013,0.011,0.047-j*0.009,0.004,"ffe0a9")
+	for side in [-1,1]:
+		var x=side*0.62
+		for ring in [[0.123,-2.028,"11151c"],[0.103,-2.038,"797c7b"],[0.086,-2.048,"ffcf72"]]:
+			m.rod(Vector3(x,0.389,-2.01),Vector3(x,0.389,ring[1]),ring[0],ring[0],ring[2],20)
+		m.pad(side*0.59,0.708,-1.987,0.387,0.169,0.044,0.021,"bbb5a1")
+		for j in 2:
+			m.pad(side*(0.504+j*0.177),0.711,-2.005,0.17,0.141,0.025,0.012,"fff4ce")
+		m.pad(side*0.824,0.708,-1.967,0.093,0.156,0.098,0.042,"ec862b")
+		for j in 13:
+			m.box(side*(0.429+j*0.027),0.711,-2.019,0.004,0.119,0.003,"e0d7bb")
+		m.pad(side*0.679,0.711,1.925,0.386,0.213,0.084,0.038,"ae3026")
+		m.pad(side*0.689,0.757,1.967,0.311,0.041,0.012,0.006,"ffa847")
+		m.pad(side*0.91,0.444,0,0.046,0.034,1.834,0.016,"fde4a3")
+		m.rod(Vector3(side*0.923,0.672,-1.38),Vector3(side*0.923,0.704,1.51),0.007,0.009,"7099cc")
+		for z in [-0.853,0.543]:
+			m.rod(Vector3(side*0.917,0.565,z),Vector3(side*0.918,0.856,z),0.006,0.005,"172f53")
+			m.rod(Vector3(side*0.919,0.856,z),Vector3(side*0.885,0.928,z),0.006,0.005,"172f53")
+		m.pad(side*0.916,0.8,0.363,0.023,0.076,0.249,0.011,INK)
+		m.pad(side*0.933,0.812,0.363,0.041,0.022,0.207,0.012,"aeb1b4")
+		for z in [-1.23,1.23]:
+			for j in 16:
+				var v=Vector3(0,0.376,0).rotated(Vector3.RIGHT,(j-8)*PI/16)
+				var hub=Vector3(side*0.934,0.354,z)
+				m.rod(hub+v,hub+v.rotated(Vector3.RIGHT,PI/16),0.031,0.031,INK,6)
+			var w=Body.new(resolution)
+			var dir=Vector3.RIGHT*side
+			var count=32 if resolution else 20
+			w.rod(-dir*0.093,dir*0.092,0.354,0.354,"12151a",count)
+			w.rod(dir*0.092,dir*0.125,0.354,0.322,"191b20",count)
+			w.rod(dir*0.125,dir*0.134,0.322,0.253,"1c1e21",count)
+			w.band=1
+			w.rod(dir*0.134,dir*0.141,0.231,0.219,"b5b3ae",count)
+			w.rod(dir*0.141,dir*0.145,0.2,0.195,"3e4449",count)
+			for j in 8:
+				var ray=Vector3.UP.rotated(dir,j*PI/4)
+				w.rod(ray*0.056+dir*0.156,ray*0.195+dir*0.15,0.037,0.024,"ccc7bc",6)
+				if j%2==0:
+					w.rod(ray*0.066+dir*0.183,ray*0.066+dir*0.197,0.012,0.011,INK,6)
+			w.rod(dir*0.145,dir*0.193,0.065,0.048,"a19c92",16)
+			var tire=w.put(self)
+			tire.position=Vector3(side*0.833,0.356,z)
+			wheels.append(tire)
+
+func seat(m,side):
+	var x=side*0.39
+	m.band=2
+	m.pad(x,0.58,0.18,0.617,0.159,0.61,0.076,SEAT)
+	m.shell([[x,0.55,0.422,0.635,0.229,0.074],[x,1.087,0.548,0.585,0.205,0.082],
+		[x,1.207,0.569,0.526,0.196,0.083],[x,1.24,0.569,0.44,0.151,0.066]],SEAT)
+	for sign_x in [-1,1]:
+		m.rod(Vector3(x+sign_x*0.087,1.213,0.56),Vector3(x+sign_x*0.087,1.312,0.56),0.013,0.013,"acada9")
+		m.rod(Vector3(x+sign_x*0.229,0.675,0.341),Vector3(x+sign_x*0.201,1.18,0.472),0.081,0.061,"325559",10)
+	m.pad(x,1.376,0.561,0.349,0.201,0.193,0.081,"395f64")
+	for j in 6:
+		m.pad(x,0.717+j*0.082,0.339+j*0.019,0.395,0.064,0.034,0.016,"567c7c")
+	m.band=1
+
+func windscreen(difficulty):
+	var surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		for j in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]:
+			var u=(i+j.x)/20.0
+			var v=float(j.y)
+			var f=u*2-1
+			surface.set_uv(Vector2(u,v))
+			surface.set_normal(Vector3(-0.084*f,-0.666,0.746).normalized())
+			surface.add_vertex(on_glass(f,v))
+	surface.index()
+	glass=MeshInstance3D.new()
+	glass.name="Windshield"
+	glass.mesh=surface.commit()
+	glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat=StandardMaterial3D.new()
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	if muddy:
+		mat.albedo_texture=load("res://baked/mud%d.res"%difficulty)
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold=0.46
+		mat.roughness=0.96
+	else:
+		mat.albedo_color=Color("7295a34a" if home else "8ba4aa0a")
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness=0.32
+	glass.material_override=mat
+	add_child(glass)
+	if home:
+		return
+	var streak=QuadMesh.new()
+	streak.size=Vector2(0.002,0.021)
+	var rain=StandardMaterial3D.new()
+	rain.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain.albedo_color=Color("d6f1ff55")
+	rain.render_priority=1
+	streak.material=rain
+	drops=MultiMesh.new()
+	drops.transform_format=MultiMesh.TRANSFORM_3D
+	drops.mesh=streak
+	drops.instance_count=96
+	var holder=MultiMeshInstance3D.new()
+	holder.multimesh=drops
+	holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(holder)
+
+func on_glass(f,v):
+	return Vector3(f*lerpf(0.743,0.867,v),lerpf(1.527,0.918,v),lerpf(-0.418,-0.967,v)-0.046*(1-f*f))
+
+func rain_on_glass(time,wet):
+	drops.visible_instance_count=int(wet*drops.instance_count)
+	for j in drops.visible_instance_count:
+		var f=fposmod(j*1.13451,1.92)-0.96
+		var v=fposmod(j*0.30821+time*(0.73+0.11*(j%4)),0.94)+0.03
+		var p=on_glass(f,v)+Vector3(0,-0.002,0.003)
+		drops.set_instance_transform(j,Transform3D(Basis.from_euler(Vector3(0.735,0,-0.12)),p))
+
+func cabin(m):
+	m.shell([[0,0.635,-0.733,1.633,0.475,0.101],[0,0.833,-0.72,1.703,0.571,0.098],
+		[0,0.956,-0.717,1.746,0.563,0.104],[0,0.989,-0.718,1.741,0.544,0.098],
+		[0,1.006,-0.739,1.676,0.45,0.068]],"3d4045",5)
+	m.pad(0,0.899,-0.436,1.63,0.014,0.027,0.006,"968d7d")
+	m.pad(0.409,0.796,-0.435,0.447,0.159,0.024,0.011,TRIM)
+	m.pad(0.409,0.839,-0.417,0.107,0.028,0.025,0.012,INK)
+	for x in [-0.713,-0.071,0.076,0.724]:
+		m.pad(x,0.948,-0.437,0.135,0.092,0.056,0.021,"15171e")
+		for j in 5:
+			m.pad(x,0.918+j*0.015,-0.409,0.116,0.005,0.008,0.002,"777d82")
+		m.pad(x,0.949,-0.403,0.022,0.012,0.009,0.004,"a8a496")
+	m.pad(0,0.812,-0.428,0.289,0.128,0.088,0.028,INK)
+	m.pad(0,0.833,-0.381,0.158,0.029,0.012,0.005,GOLD)
 	for j in 6:
 		m.box((j-2.5)*0.03,0.79,-0.38,0.022,0.015,0.015,"989383")
 	for side in [-1,1]:
-		m.rod(Vector3(side*0.114,0.832,-0.388),Vector3(side*0.114,0.832,-0.366),0.018,0.018,TRIM,10)
-	m.box(0,0.871,-0.381,0.146,0.012,0.018,"090c12")
-	var stick=Batch.new()
+		m.rod(Vector3(side*0.114,0.832,-0.388),Vector3(side*0.114,0.832,-0.366),0.021,0.018,TRIM,14)
+	m.pad(0,0.871,-0.381,0.146,0.012,0.018,0.005,"090c12")
+	for x in [-0.39,-0.24]:
+		m.rod(Vector3(x,0.716,-0.65),Vector3(x,0.505,-0.531),0.013,0.013,"6b6966")
+		m.pad(x,0.512,-0.516,0.082,0.126,0.03,0.013,INK)
+		for j in 6:
+			m.box(x,0.465+0.018*j,-0.498,0.072,0.005,0.007,"636468")
+	m.pad(0,0.578,-0.16,0.212,0.247,0.767,0.081,TRIM)
+	var stick=Body.new(resolution)
 	stick.rod(Vector3.ZERO,Vector3.UP*0.174,0.023,0.013,"87898c")
-	stick.loft([[0,0.144,0,0.053,0.051],[0,0.193,0,0.074,0.073],[0,0.211,0,0.056,0.046]],INK)
-	stick.box(0,0.212,0,0.036,0.003,0.031,"777875")
+	stick.pad(0,0.179,0,0.077,0.069,0.077,0.035,INK)
+	stick.box(0,0.214,0,0.036,0.003,0.031,"777875")
 	lever=stick.put(self)
 	lever.position=Vector3(0,0.71,-0.186)
 	for side in [-1,1]:
 		var blade=Batch.new()
-		blade.rod(Vector3.ZERO,Vector3(0.29,0.035,0.035),0.009,0.008,INK,5)
-		blade.box(0.34,0.041,0.036,0.49,0.012,0.017,"15171a")
+		blade.rod(Vector3.ZERO,Vector3(0.29,0.035,0),0.009,0.008,INK,5)
+		blade.box(0.34,0.041,0,0.49,0.012,0.017,"15171a")
 		var hinge=Node3D.new()
 		add_child(hinge)
-		hinge.position=Vector3(-0.305+side*0.397,0.984,-0.944)
-		hinge.rotation.x=0.77
+		hinge.position=Vector3(-0.305+side*0.397,0.974,-1.023)
+		hinge.rotation.x=0.735
 		sweep.append(blade.put(hinge))
-	m.loft([[-0.39,0.947,-0.544,0.53,0.255],[-0.39,1.087,-0.549,0.44,0.21]],INK)
+	instruments(m)
+	var rim=Body.new(resolution)
+	rim.hoop(Vector3.ZERO,0.193,0.019,"151920",56)
+	for side in [-1,1]:
+		rim.rod(Vector3(0.049*side,-0.009,0),Vector3(0.188*side,0.012,0),0.031,0.02,INK,10)
+		rim.rod(Vector3(0.063*side,-0.005,0.028),Vector3(0.159*side,0.01,0.02),0.008,0.004,"888682")
+		rim.rod(Vector3(0.016*side,-0.017,0),Vector3(0.057*side,-0.184,0),0.019,0.012,TRIM,8)
+	rim.pad(0,-0.004,0.009,0.154,0.097,0.063,0.031,TRIM)
+	rim.rod(Vector3(0,0,0.039),Vector3(0,0,0.044),0.029,0.026,"181d24",18)
+	for j in 3:
+		rim.box((j-1)*0.01,0,0.046,0.005,0.023-j*0.004,0.002,"d6bf92")
+	rim.rod(Vector3(-0.009,0.193,0),Vector3(0.009,0.193,0),0.02,0.02,"cf8f40",12)
+	wheel=rim.put(self)
+	wheel.position=Vector3(-0.39,0.952,-0.259)
+	wheel.rotation.x=-0.32
+
+func instruments(m):
+	m.shell([[-0.392,0.902,-0.544,0.501,0.272,0.05],[-0.392,1.045,-0.544,0.476,0.288,0.053],
+		[-0.392,1.086,-0.55,0.435,0.253,0.059],[-0.392,1.103,-0.561,0.371,0.221,0.068]],INK)
+	var marks=Batch.new()
+	var covers=Batch.new()
 	for x in [-0.49,-0.302]:
-		m.rod(Vector3(x,0.991,-0.45),Vector3(x,0.991,-0.39),0.089,0.089,"15161b",16)
-		var marks=Batch.new()
-		for j in 13:
-			var p=Vector3(x,0.991,-0.386)+Vector3(-0.072,0,0).rotated(Vector3.BACK,-j*0.33+0.4)
-			marks.box(p.x,p.y,p.z,0.006,0.011 if j%2 else 0.015,0.004,"ff5429" if x>-0.4 and j>=10 else GOLD)
-		marks.box(x,0.952,-0.384,0.045,0.009,0.003,GOLD)
-		dials.append(marks.put(self))
+		var center=Vector3(x,0.958,-0.389)
+		m.rod(center-Vector3.BACK*0.075,center,0.094,0.091,"090c12",36)
+		m.hoop(center,0.09,0.004,"88847b",36)
+		covers.rod(center+Vector3.BACK*0.012,center+Vector3.BACK*0.013,0.088,0.088,"748994",32)
+		for j in 41:
+			var axis=Vector3.LEFT.rotated(Vector3.BACK,0.66-4.46*j/40)
+			var p=center+axis*0.082+Vector3.BACK*0.002
+			marks.rod(p,p-axis*(0.012 if j%5==0 else 0.006),0.0016 if j%5==0 else 0.00085,0.001,"ff4723" if x>-0.4 and j>=34 else "ffd294",4)
+			if j%10==0:
+				var number=int(j/10)*(2 if x>-0.4 else 40)
+				var digits=str(number)
+				for k in digits.length():
+					digit(marks,center+axis*0.058+Vector3((k-(digits.length()-1)*0.5)*0.01,0,0.003),int(digits[k]))
+		marks.box(x,0.919,-0.386,0.042,0.005,0.002,GOLD)
+		m.rod(center,center+Vector3.BACK*0.011,0.009,0.006,"9f8772",12)
+	dials.append(marks.put(self))
+	var cover=covers.put(self)
+	var clear=StandardMaterial3D.new()
+	clear.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color=Color("82acbf1c")
+	clear.roughness=0.23
+	cover.material_override=clear
 	var dial=Batch.new()
-	dial.box(-0.033,0,0,0.071,0.005,0.004,"ff6629")
+	dial.rod(Vector3(0.011,0,0),Vector3(-0.074,0,0),0.0035,0.0017,"ff4822",5)
 	needle=dial.put(self)
-	needle.position=Vector3(-0.49,0.991,-0.379)
+	needle.position=Vector3(-0.49,0.958,-0.382)
 	tach=needle.duplicate()
 	add_child(tach)
 	tach.position.x=-0.302
-	var glow=StandardMaterial3D.new()
-	glow.vertex_color_use_as_albedo=true
-	glow.emission_enabled=true
-	glow.emission=Color("ff8e2e")
 	for node in dials+[needle,tach]:
+		var glow=StandardMaterial3D.new()
+		glow.vertex_color_use_as_albedo=true
+		glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		node.material_override=glow
-	var rim=Batch.new()
-	for j in 24:
-		var p=Vector3.RIGHT*0.193
-		rim.rod(p.rotated(Vector3.BACK,j*TAU/24),p.rotated(Vector3.BACK,(j+1)*TAU/24),0.019,0.019,"16161b",6)
-	rim.box(0,0,0,0.37,0.048,0.031,INK)
-	rim.box(0,0,0,0.162,0.087,0.062,TRIM)
-	rim.box(0,0,0.035,0.074,0.009,0.01,"beb19a")
-	wheel=rim.put(self)
-	wheel.position=Vector3(-0.39,0.95,-0.272)
-	wheel.rotation.x=-0.27
-	if not garage:
-		for i in [-1,1]:
-			var hand=Batch.new()
-			hand.rod(Vector3(0,-0.043,0.018),Vector3(0,0.054,0),0.041,0.039,"191d25",9)
-			hand.rod(Vector3(0,-0.023,0.036),Vector3(-i*0.049,0.024,0.023),0.022,0.016,"383e47",7)
-			hand.box(0,-0.013,0.055,0.048,0.009,0.008,"c58d4b")
-			for j in 4:
-				hand.rod(Vector3(i*0.031,0.016*j,0.017),Vector3(-i*0.027,0.016*j,-0.009),0.009,0.01,"535661",6)
-			var palm=hand.put(wheel)
-			palm.position=Vector3(0.19*i,0.002,0)
-			var sleeve=Batch.new()
-			sleeve.rod(Vector3.ZERO,Vector3.UP,0.064,0.035,"27354a",7)
-			arms.append([sleeve.put(self),palm,Vector3(-0.39+0.235*i,0.75,0.136)])
-		var px=0.39 if driver else -0.39
-		m.rod(Vector3(px,0.72,0.17),Vector3(px,1.195,0.19),0.23,0.206,"456561")
-		m.rod(Vector3(px,1.19,0.118),Vector3(px,1.445,0.146),0.119,0.139,"bb7952")
-		m.rod(Vector3(px,1.352,0.16),Vector3(px,1.49,0.142),0.151,0.116,"412d28")
-		var device=Batch.new()
-		device.box(0,0,0,0.31,0.207,0.071,INK)
-		device.box(0,0,0.037,0.27,0.167,0.01,"647665" if driver else "a3b58a")
-		device.box(0.12,0.125,0,0.021,0.095,0.025,TRIM)
-		for side in [-1,1]:
-			device.rod(Vector3(side*0.17,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.07,0.046,"514740")
-			device.rod(Vector3(side*0.159,-0.069,0.028),Vector3(side*0.16,0.026,0.035),0.044,0.034,"292e37",8)
-			device.rod(Vector3(side*0.161,-0.052,0.051),Vector3(side*0.135,0.009,0.052),0.019,0.014,"484c50",8)
-		gps=device.put(self)
-		gps.position=Vector3(0.42,1.044,-0.335)
-		gps.rotation.x=-0.19
-	m.put(self)
-	if not garage:
-		mirrors()
+
+func digit(m,p,n):
+	var bits=[63,6,91,79,102,109,125,7,127,111][n]
+	for i in 7:
+		if bits&(1<<i):
+			var x=[0,1,1,0,-1,-1,0][i]
+			var y=[2,1,-1,-2,-1,1,0][i]
+			m.box(p.x+x*0.003,p.y+y*0.003,p.z,0.006 if x==0 else 0.0014,0.0014 if x==0 else 0.006,0.001,"fff0ca")
+
+func occupants(m,driver):
+	for i in [-1,1]:
+		var hand=Body.new(resolution)
+		hand.band=2
+		hand.shell([[0,-0.078,0.059,0.061,0.049,0.021],[0,-0.043,0.037,0.079,0.066,0.029],
+			[0,-0.005,0.024,0.091,0.069,0.031],[0,0.038,0.02,0.089,0.061,0.029],
+			[0,0.054,0.017,0.066,0.045,0.022]],"222b37")
+		hand.pad(0,-0.045,0.069,0.061,0.019,0.011,0.005,"aa6f38")
+		for j in 4:
+			var a=Vector3(i*0.026,-0.018+j*0.019,0.035)
+			var b=a+Vector3(i*0.009,0.003,-0.041)
+			var c=b+Vector3(-i*0.036,-0.004,-0.026)
+			hand.rod(a,b,0.013,0.011,"35404e",8)
+			hand.rod(b,c,0.011,0.009,"28313b",8)
+			hand.rod(c,c+Vector3(-0.018*i,0.003,0.013),0.009,0.008,INK,7)
+			hand.pad(i*0.016,a.y,0.057,0.032,0.015,0.012,0.005,"404955")
+		hand.rod(Vector3(-i*0.021,-0.029,0.045),Vector3(-i*0.05,0.014,0.036),0.021,0.016,"3b444e",10)
+		hand.rod(Vector3(-i*0.05,0.014,0.036),Vector3(-i*0.033,0.044,0.016),0.016,0.012,"353f48",9)
+		hand.pad(-i*0.05,0.014,0.036,0.032,0.032,0.032,0.015,"3b444e")
+		var palm=hand.put(wheel)
+		palm.position=Vector3(0.19*i,0.011,0)
+		var sleeve=Body.new(resolution)
+		sleeve.band=2
+		sleeve.shell([[0,0,0,0.14,0.132,0.065],[0,0.26,0,0.139,0.128,0.061],[0,0.79,0,0.097,0.104,0.046],
+			[0,0.87,0,0.107,0.104,0.051],[0,0.91,0,0.087,0.084,0.04],[0,1,0,0.072,0.071,0.034]],"27354a")
+		arms.append([sleeve.put(self),palm,Vector3(-0.39+0.236*i,0.752,0.178)])
+	var px=0.39 if driver else -0.39
+	m.rod(Vector3(px,0.72,0.17),Vector3(px,1.195,0.19),0.23,0.206,"456561")
+	m.rod(Vector3(px,1.19,0.118),Vector3(px,1.445,0.146),0.119,0.139,"bb7952")
+	m.rod(Vector3(px,1.352,0.16),Vector3(px,1.49,0.142),0.151,0.116,"412d28")
+	var device=Body.new(resolution)
+	device.pad(0,0,0,0.31,0.207,0.071,0.032,INK)
+	device.box(0,0,0.037,0.27,0.167,0.01,"647665" if driver else INK)
+	device.box(0.12,0.125,0,0.021,0.095,0.025,TRIM)
+	for side in [-1,1]:
+		device.rod(Vector3(side*0.206,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.059,0.039,"514740",12)
+		for j in 4:
+			device.pad(side*0.158,-0.043+j*0.018,0.063,0.036,0.021,0.029,0.012,"39424b")
+		device.rod(Vector3(side*0.159,-0.069,0.028),Vector3(side*0.16,0.026,0.035),0.044,0.034,"292e37",8)
+		device.rod(Vector3(side*0.161,-0.052,0.051),Vector3(side*0.141,0.009,0.071),0.019,0.014,"484c50",8)
+	gps=device.put(self)
+	gps.position=Vector3(0.42,1.044,-0.335)
+	gps.rotation.x=-0.19
 
 # A single shared rear-facing strip. Sample only the road already passed.
 func mirrors():
@@ -213,18 +388,18 @@ func rear(a,road,light):
 	mirror.update(reflection)
 
 func animate(a,wet=0):
+	rain_on_glass(a.time,wet)
 	wheel.rotation.z=-a.wheel*1.26
-	needle.rotation.z=0.4-absf(a.v)*0.116
-	tach.rotation.z=0.4-a.rpm*0.00055
+	needle.rotation.z=0.66-absf(a.v)*3.6*4.46/160
+	tach.rotation.z=0.66-a.rpm*4.46/8000
 	lever.rotation.x=lerpf(lever.rotation.x,0.38 if a.gear<0 else -0.15+0.035*a.gear,0.24)
 	for wiper in sweep:
 		wiper.rotation.z=(0.5-0.5*cos(a.time*5.8))*1.35*smoothstep(0.0,0.4,wet)
-	needle.material_override.emission_energy_multiplier=0.32+0.25*(1-cos(a.time*TAU/360))
 	for w in wheels:
 		w.rotation.x=-a.s/0.355
 		w.rotation.y=-a.wheel*0.38 if w.position.z<0 else 0.0
 	for arm in arms:
-		var delta=to_local(arm[1].global_position)-arm[2]
+		var delta=to_local(arm[1].to_global(Vector3(0,-0.064,0.058)))-arm[2]
 		arm[0].position=arm[2]
 		arm[0].basis=Basis(Quaternion(Vector3.UP,delta.normalized())).scaled_local(Vector3(1,delta.length(),1))
 	gps.position.y=1.044+0.003*sin(a.time*3)

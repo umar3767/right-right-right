@@ -46,6 +46,15 @@ func run():
 	app.pref.gain=2
 	app.driver=true
 	app.ride(101)
+	Input.action_press("ui_up")
+	Input.action_press("ui_right")
+	check(app.ui.steering(0.15)>0.4 and app.ui.gas()==1,"keyboard right/throttle")
+	Input.action_release("ui_up")
+	Input.action_release("ui_right")
+	Input.action_press("ui_down")
+	check(app.ui.gas()==-1,"keyboard brake")
+	Input.action_release("ui_down")
+	app.ui.reset()
 	app.ui.center=Vector2(128,412)
 	app.ui.accel=Rect2(940,340,120,160)
 	app.ui.brake=Rect2(780,340,120,160)
@@ -157,7 +166,7 @@ func run():
 		other.link.ws.close(4002,"test disconnect")
 		if not await wait_for(func():return app.waiting,"freeze"): return
 		if not await wait_for(func():return not app.waiting and not other.waiting and other.link.lost==0,"reconnect"): return
-		check(not other.driver and other.a.dist>0,"resume state")
+		check(not other.driver and other.a.dist>0 and app.car.muddy and not other.car.muddy,"resume state and glass")
 		# Simulate an unresponsive old connection while keeping the original
 		# socket open until the first resume request reaches the server.
 		var stale=other.link.ws
