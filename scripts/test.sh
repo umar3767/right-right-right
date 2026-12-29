@@ -14,6 +14,7 @@ check core --script ../tests/core.gd
 check vehicle --script ../tests/vehicle.gd
 check extended --script ../tests/extended.gd
 check glass --script ../tests/glass.gd
+check shutdown --script ../tests/shutdown.gd
 check client --script ../tests/client.gd
 check long --script ../tests/long.gd
 # A script can stop before quit() and still leave a successful process exit.
@@ -21,6 +22,7 @@ grep -Eq '^core checks=[1-9][0-9]* failures=0$' build/core.log
 grep -Eq '^vehicle checks=[1-9][0-9]* failures=0$' build/vehicle.log
 grep -Eq '^extended checks=[1-9][0-9]* failures=0$' build/extended.log
 grep -Eq '^glass checks=[1-9][0-9]* failures=0$' build/glass.log
+grep -Fx 'menu exit with radio' build/shutdown.log
 grep -Fx 'client failures=0 online=false' build/client.log
 grep -Eq '^long trip metres=[0-9]+ ticks=72000 peak_chunks=[1-7] ' build/long.log
 godot --headless --path game --script ../server/main.gd > build/server.log 2>&1 &

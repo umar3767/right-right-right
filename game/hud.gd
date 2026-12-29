@@ -451,7 +451,7 @@ func action(op):
 		app.options()
 		return
 	match op:
-		"quit": get_tree().quit()
+		"quit": app.shutdown()
 		"practice_swap":
 			app.home()
 			app.driver=not app.driver

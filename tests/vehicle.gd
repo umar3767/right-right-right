@@ -8,11 +8,12 @@ var checks=0
 class Lane extends "res://road.gd":
 	var stone=INF
 	var mu=1.0
+	var entry=false
 	func x(_s:float)->float: return 0.0
 	func height(_s:float)->float: return 0.0
 	func fork(_s:float)->float: return 0.0
 	func grip(_s:float)->float: return mu
-	func barrier(_i:int)->bool: return true
+	func barrier(i:int)->bool: return not entry or i>=1
 	func structure(_i:int)->int: return 0
 	func obstacle(i:int)->Vector2: return Vector2(stone,24) if i==0 else Vector2(INF,INF)
 
@@ -92,6 +93,43 @@ func _initialize():
 	car.state.v=14
 	run_ticks(car,25)
 	check(car.state.impact==2 and car.state.over,"second strike")
+	# End-on rail returns and reverse travel use the same rounded footprint.
+	car=lane(24,5.4,44)
+	car.road.entry=true
+	run_ticks(car,10)
+	print("rail end ",car.state.s," ",car.state.reason," ",car.contacts)
+	check(car.state.over and car.state.s<46 and car.state.impact==1,"rail return")
+	car=lane(-4,0,27.0)
+	car.road.stone=0
+	run_ticks(car,12)
+	check(car.state.s>=26.87 and car.state.impact==1 and not car.state.over,"reverse bumper")
+	car=lane(29,1.78,20.5)
+	car.road.stone=0
+	run_ticks(car,18)
+	print("rock tangent ",car.state.v," ",car.state.impact," ",car.state.yaw)
+	check(car.state.v>22 and car.state.impact==1 and not car.state.over,"rock tangent")
+	car=lane(22,3.45,12)
+	car.lateral_v=15
+	run_ticks(car,8)
+	check(car.state.reason=="crash","broadside with straight wheels")
+	car=lane(15,0,0)
+	car.state.wheel=0.7
+	car.control(0.7,0)
+	run_ticks(car,18)
+	var dry_slip=absf(car.state.slip)
+	var dry_yaw=absf(car.state.yaw)
+	var ice=lane(15)
+	ice.road.mu=0.63
+	ice.state.wheel=0.7
+	ice.control(0.7,0)
+	run_ticks(ice,18)
+	check(absf(ice.state.slip)>dry_slip and absf(ice.state.yaw)<dry_yaw,"surface cornering")
+	var trail=lane(15)
+	trail.state.wheel=0.7
+	trail.control(0.7,-0.8)
+	run_ticks(trail,18)
+	print("coast vs trail slip ",dry_slip," ",trail.state.slip)
+	check(absf(trail.state.slip)>dry_slip and trail.state.pitch<0,"brake slip")
 	# Same real tree on host, replica and both resumed seats.
 	var rooms=preload("../server/rooms.gd").new()
 	check(rooms.enter(8,"local",{op="create",ver=2})=="version","reject RC1")

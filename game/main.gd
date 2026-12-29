@@ -44,8 +44,10 @@ var fallback=false
 var head=Vector3.ZERO
 var last_impact=0
 var kick=0.0
+var closing=false
 
 func _ready():
+	get_tree().auto_accept_quit=false
 	saved.load("user://road.cfg")
 	var limits={lang=1,mode=2,gain=4,dead=3,size=2,opacity=3,quality=2,shake=2,scale=2,volume=4,music=4,station=2,effects=4}
 	for k in pref:
@@ -203,9 +205,11 @@ func sync_pause():
 	pause_retry=elapsed+0.6
 
 func _notification(what):
-	if not ui:
+	if not ui or closing:
 		return
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:
+		shutdown()
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		focused=false
 		AudioServer.set_bus_mute(0,true)
 		ui.reset()
@@ -234,7 +238,23 @@ func back():
 	elif page!="home":
 		home()
 	else:
-		get_tree().quit()
+		shutdown()
+
+func shutdown():
+	if closing:
+		return
+	closing=true
+	set_process(false)
+	set_physics_process(false)
+	ui.set_process_input(false)
+	radio.stop()
+	if is_instance_valid(audio):
+		for player in audio.players:
+			player.stop()
+	# Playback stops on the mixer thread. Allow it to drop the active
+	# streams before the engine destroys the resource cache.
+	await get_tree().create_timer(0.18).timeout
+	get_tree().quit()
 
 func _physics_process(dt):
 	if page!="run" or waiting or partner_pause or (link and link.lost>0):
