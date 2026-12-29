@@ -46,6 +46,10 @@ static func render(index):
 
 func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	preload("landscape.gd").new().bake(self)
+	if "--landscape-only" in OS.get_cmdline_user_args():
+		quit()
+		return
 	masks()
 	effects()
 	for i in 3:

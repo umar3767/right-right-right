@@ -339,11 +339,14 @@ func _process(dt):
 				a[key]=lerpf(a.get(key,0.0),snap.state.get(key,0.0),1.0 if waiting or partner_pause or paused else 1-exp(-22*dt))
 		var r=sim.road
 		world.stream(a.s)
-		world.position=Vector3(-a.x,-r.height(a.s),a.s-world.origin)
+		var rows={}
+		var dx=sin(a.yaw)
+		var ds=cos(a.yaw)
+		world.position=Vector3(-a.x,-r.deck(a.s,a.x,rows),a.s-world.origin)
 		car.rotation.y=-a.yaw
-		car.rotation.z=a.get("roll",0.0)
+		car.rotation.z=a.get("roll",0.0)+atan((r.deck(a.s-dx,a.x+ds,rows)-r.deck(a.s+dx,a.x-ds,rows))/2)
 		car.position.y=a.travel
-		car.rotation.x=a.pitch+atan((r.height(a.s+2)-r.height(a.s-2))/4.0)
+		car.rotation.x=a.pitch+atan((r.deck(a.s+2*ds,a.x+2*dx,rows)-r.deck(a.s-2*ds,a.x-2*dx,rows))/4.0)
 		update_camera(dt)
 		var wet=r.weather(a.s)
 		var tunnel=r.structure(floori(a.s/48))==2
@@ -358,6 +361,7 @@ func _process(dt):
 		sky=sky.lerp(Color("ffe4bf"),warmth*light)
 		env.fog_density=[0.014,0.011,0.009][pref.quality]+0.004*wet
 		sun.light_color=Color("ffead2").lerp(Color("cad5e7"),wet)
+		world.atmosphere(a,sky,wet,light)
 		env.background_color=sky
 		env.fog_light_color=sky
 		env.ambient_light_color=Color("8b98bc").lerp(Color("fff1df"),light)

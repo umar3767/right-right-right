@@ -170,7 +170,7 @@ func integrate(dt):
 		resistance=maxf(scrape,move_toward(resistance,0,dt*4.0))
 		a.v=move_toward(a.v,0,dt*resistance*7.5)
 		if scrape>0:
-			apply_damage(dt*scrape*0.87)
+			apply_damage(dt*scrape*1.08)
 	if a.s>peak:
 		a.dist+=minf(a.s-peak,maxf(0,a.s-start))*sqrt(1+road.slope(a.s)**2)
 		peak=a.s
@@ -246,7 +246,7 @@ func boundaries():
 				point_contact(p,0,id,stiffness)
 			if e[4]:
 				var end=road.edge(t,side,true)
-				var offset=clampf((state.x-end)*side,0,Road.BANK-Road.LIMIT)
+				var offset=clampf((state.x-end)*side,0,absf(road.edge(t,side,false)-end))
 				point_contact(Vector2(end+side*offset-state.x,t-state.s),0.06,"end%d/%d"%[t,side])
 
 func resolve(n,arm,depth,id,rigidity):
@@ -269,7 +269,7 @@ func resolve(n,arm,depth,id,rigidity):
 			return
 	var tangent=velocity+n*closing
 	if id.begins_with("edge") or id.begins_with("end"):
-		var sliding=clampf((tangent.length()-0.7)/9.0,0,1.8)
+		var sliding=clampf((tangent.length()-0.4)/8.0,0,1.8)
 		var load=0.65+0.35*minf(1,closing/0.25)
 		scrape=maxf(scrape,sliding*rigidity*load)
 	var impulse=MASS*closing*(1.08 if fresh else 1.0)

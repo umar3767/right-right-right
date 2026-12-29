@@ -1,15 +1,19 @@
 extends Node3D
-const Batch=preload("res://mesh.gd")
+const Batch=preload("res://scenery.gd")
 const Road=preload("res://road.gd")
-const GROUND=["67754d","88786c","c59966","cfdbdc","919251","baab82"]
-const LEAF=["315636","475840","a4944d","577572","787837","568168"]
+const GROUND=["596039","686556","cd9c62","dadfdf","929444","8d835b"]
+const PAVEMENT=["96836d","4d5054","bc9367","b3c0ca","89694e","555557"]
+const ROCK=["767369","696561","b06a44","7a8588","837364","877963"]
+const CAP=["646d43","818073","de985c","eff6fa","ada065","95886a"]
+var tarmac=ShaderMaterial.new()
+var patina=ShaderMaterial.new()
+var plants=StandardMaterial3D.new()
+var sky=ShaderMaterial.new()
+var backdrop=MeshInstance3D.new()
 var road
 var chunks={}
 var origin=0
 var reach=5
-const PAVEMENT=["887664","4f5255","b09576","a6b3bc","716253","515659"]
-const VERGE=["a39880","8d8b80","c4a677","e0e7e9","937957","adab99"]
-
 var spare=[]
 var worker=Thread.new()
 var building=null
@@ -19,7 +23,37 @@ func setup(r,quality):
 	road=r
 	detail=quality
 	reach=4+quality
+	tarmac.shader=preload("res://rally.gdshader")
+	tarmac.set_shader_parameter("aggregate",load("res://baked/aggregate.res"))
+	patina.shader=preload("res://weathered.gdshader")
+	patina.set_shader_parameter("aggregate",load("res://baked/aggregate.res"))
+	plants.vertex_color_use_as_albedo=true
+	plants.albedo_texture=load("res://baked/foliage.res")
+	plants.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	plants.alpha_scissor_threshold=0.41
+	plants.cull_mode=BaseMaterial3D.CULL_DISABLED
+	plants.roughness=1.0
+	plants.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sky.shader=preload("res://horizon.gdshader")
+	sky.set_shader_parameter("panorama",load("res://baked/horizon.res"))
+	var screen=CylinderMesh.new()
+	screen.top_radius=266
+	screen.bottom_radius=266
+	screen.height=420
+	screen.cap_top=false
+	screen.cap_bottom=false
+	screen.radial_segments=64
+	screen.material=sky
+	backdrop.mesh=screen
+	backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(backdrop)
 	stream(0)
+
+func atmosphere(a,haze,wet,light):
+	backdrop.position=Vector3(-position.x,55-position.y,-position.z)
+	backdrop.rotation.y=road.key%19
+	sky.set_shader_parameter("haze",haze)
+	sky.set_shader_parameter("climate",Vector3(light,wet,road.mix_at([0.04,0.15,-0.046,0.091,-0.04,-0.07],a.s)))
 
 func stream(s,immediate=false):
 	var index=floori(s/48)
@@ -46,10 +80,10 @@ func stream(s,immediate=false):
 			chunks[i].position.z=origin-i*48
 
 func install(batch):
-	if spare.is_empty():
-		return batch.put(self)
-	var node=spare.pop_back()
-	node.mesh=batch.st.commit()
+	var node=MeshInstance3D.new() if spare.is_empty() else spare.pop_back()
+	node.mesh=batch.finish(tarmac,plants)
+	if not node.get_parent():
+		add_child(node)
 	node.visible=true
 	return node
 
@@ -59,178 +93,283 @@ func _exit_tree():
 
 func point(i,t,offset,elevation,branch=false):
 	var s=i*48+t
-	return Vector3(road.center(s,branch)+offset,road.height(s)+elevation,-t)
+	var x=road.center(s,branch)+offset
+	return Vector3(x,road.deck(s,x)+elevation,-t)
 
-func ribbon(m,i,t,left,right,h,col,branch=false):
-	if left>right:
-		var swap=left
-		left=right
-		right=swap
-	var line=m.lines[int(branch)]
-	var a=line[t/2]
-	var b=line[t/2+1]
-	m.face(a+Vector3(left,h,0),a+Vector3(right,h,0),b+Vector3(right,h,0),b+Vector3(left,h,0),col)
+func section(i,t):
+	var s=i*48+t
+	var x=road.x(s)
+	var fork=road.fork(s)
+	var w=road.stretch(s)
+	var w2=road.stretch(s,true)
+	var y=road.height(s)
+	var bank=road.bank_angle(s)
+	var col=tint(PAVEMENT,s)
+	col.a=road.mix_at([0,1,0,0,0,1],s)
+	var shadow=1.0-road.mix_at([0.15,0.08,0.02,0.1,0.05,0.05],s)*(0.5+0.5*sin(s*0.33+sin(s*0.16)))
+	if road.structure(i)==2:
+		var portal=minf(fposmod(s,96),96-fposmod(s,96))
+		shadow=lerpf(shadow,0.48+0.085*cos((t-4)*TAU/12),smoothstep(0,6,portal))
+	var row={x=x,other=x+fork,w=w,w2=w2,color=col,climate=Vector2(road.weather(s),shadow),
+		normal=Vector3(-bank,1,(road.height(s+1)-road.height(s-1))/2).normalized(),
+		ends=[],rails=[],ground=tint(GROUND,s),sea=road.mix_at([0,0,0,0,0,1],s),
+		rise=road.mix_at([11,32,6,17,2,22],s),s=s}
+	for side in [-1,1]:
+		for rail in [false,true]:
+			var px=road.edge(s,side,rail)
+			var p=Vector3(px,y+(px-x)*bank,-t)
+			if rail: row.rails.append(p)
+			else: row.ends.append(p)
+	return row
 
 func make_chunk(i):
 	var m=Batch.new()
-	for j in range(0,49,2):
-		var p=point(i,j,0,0)
-		m.lines[0].append(p)
-		m.lines[1].append(p+Vector3.RIGHT*road.fork(i*48+j))
-	var b=road.region(i*48+24)
-	var structure=road.structure(i)
-	var barrier=road.barrier(i)
-	for t in range(0,48,2):
-		var s=i*48+t
-		var ground=tint(GROUND,s)
-		var surface=tint(PAVEMENT,s).darkened(0.14*road.weather(s))
-		var shoulder=tint(VERGE,s)
-		if structure==1:
-			ribbon(m,i,t,-90,90,-4.0,"446170")
-			ribbon(m,i,t,-5.76,5.76,-0.04,"656568")
-		else:
-			ribbon(m,i,t,-88,88,-0.055,ground)
-		for side in [-1,1]:
-			var extra=road.fork(s)*side>0
-			if structure==0:
-				bank(m,i,t,side,ground)
-			elif structure==1:
-				var beam=point(i,t,side*5.72,-0.05)
-				var end=point(i,t+2,side*5.72,-0.05)
-				m.face(beam,end,end+Vector3.DOWN*0.86,beam+Vector3.DOWN*0.86,"777473")
-			for branch in [false,true]:
-				if branch and absf(road.fork(s+1))<0.001:
-					continue
-				var dh=-0.016 if branch else 0.0
-				ribbon(m,i,t,side*4.1,side*5.18,dh-0.012,shoulder,branch)
-				ribbon(m,i,t,side*4.1,side*3.62,dh,surface.darkened(0.075),branch)
-				ribbon(m,i,t,side*3.62,side*2.25,dh,surface,branch)
-				ribbon(m,i,t,side*2.25,side*1.62,dh,surface.lightened(0.05),branch)
-				ribbon(m,i,t,side*1.62,0,dh,surface,branch)
-				if absf(road.fork(s+1))<0.1 or absf(road.fork(s+1))>8.6:
-					ribbon(m,i,t,side*3.83-0.065,side*3.83+0.065,dh+0.008,"dcd7c3",branch)
-				if side==1 and t%8<4 and (not branch or absf(road.fork(s+1))>5):
-					ribbon(m,i,t,-0.067,0.067,dh+0.011,"e2c389",branch)
-			if structure==2:
-				var p=point(i,t,side*Road.LIMIT,-0.1)
-				var q=point(i,t+2,side*Road.LIMIT,-0.1)
-				var arch=Vector3(-side*1.3,1.6,0)
-				var up=Vector3.UP*3.7
-				m.face(p,q,q+up,p+up,"474646")
-				m.face(p+up,q+up,q+up+arch,p+up+arch,"353637")
-				m.face(p+Vector3.UP*0.72,q+Vector3.UP*0.72,q+Vector3.UP*0.86,p+Vector3.UP*0.86,"c48a44")
-				if t%12==0:
-					m.box(p.x-side*1.38,p.y+4.92,p.z,0.46,0.16,1.55,"ffdfa5")
-			# Contain the shoulder with a visible cut bank. A short return at
-			# each change of section closes the exposed end of the guardrail.
-			if not barrier:
-				var foot=point(i,t,side*Road.BANK,-0.06,extra)
-				var next=point(i,t+2,side*Road.BANK,-0.06,road.fork(s+2)*side>0)
-				var ridge_up=Vector3(side*0.12,0.77,0)
-				m.face(foot,next,next+ridge_up,foot+ridge_up,ground.darkened(0.3))
-				m.face(foot+ridge_up,next+ridge_up,next+Vector3.RIGHT*side*1.1,foot+Vector3.RIGHT*side*1.1,ground)
-			if t==0 and barrier!=road.barrier(i-1):
-				var a=point(i,t,side*Road.LIMIT,0.32,extra)
-				var c=point(i,t,side*Road.BANK,0.32,extra)
-				m.box((a.x+c.x)/2,a.y,a.z,Road.BANK-Road.LIMIT,0.68,0.12,"898783")
-			if barrier:
-				var a=point(i,t,Road.LIMIT*side,0.48,extra)
-				var c=point(i,t+2,Road.LIMIT*side,0.48,road.fork(s+2)*side>0)
-				for j in 2:
-					var lift=Vector3.UP*j*0.15
-					m.face(a+lift,c+lift,c+lift+Vector3.UP*0.145,a+lift+Vector3.UP*0.145,"8b959b" if j==0 else "c3c9c7")
-				if t%4==0:
-					m.box(a.x,a.y-0.18,a.z,0.13,0.88,0.13,"62666b")
-		if structure==2:
-			ribbon(m,i,t,-4.32,4.32,5.195,"303338")
-		if structure==1 and t%16==0:
-			var base=point(i,t,0,-2.2)
-			m.box(base.x,base.y,base.z,8,4.2,1.32,"545963")
-	for side in [-1,1]:
-		var trunk=road.trunk(i,side)
-		if is_finite(trunk.x):
-			pine(m,Vector3(trunk.x,road.height(trunk.y),i*48-trunk.y),road.trunk_scale(i,side),road.region(trunk.y),i*83)
-	for j in (0 if structure else 12+4*reach):
-		b=road.region(i*48+road.noise(i*83+j)*47,road.noise(i*83+j+613))
-		var n=i*83+j
-		var side=1 if j%2 else -1
-		var t=road.noise(n)*47
-		var branch=road.fork(i*48+t)*side>0
-		var p=point(i,t,side*((18.0 if b in [1,4,5] else 10.6)+road.noise(n+23)*27),-0.25,branch)
-		var f=0.75+road.noise(n+47)*0.85
-		if b==5 and side==1:
-			continue
-		if b==1 or (b==5 and j%4==0):
-			if j%3==1:
-				pine(m,p,f,b,n)
+	m.st.set_material(patina)
+	var kind=road.structure(i)
+	var rail=road.barrier(i)
+	for t in range(0,49,2):
+		m.rows.append(section(i,t))
+	for j in 24:
+		var a=m.rows[j]
+		var b=m.rows[j+1]
+		m.pavement(a,b)
+		for k in 2:
+			var side=k*2-1
+			if kind==1:
+				bridge(m,a,b,k,j)
 			else:
-				var h=(5+road.noise(n+831)*8)*f
-				stone(m,p,3.4*f,h,"716963")
-				if h>10:
-					stone(m,p+Vector3.UP*h*0.66,2.53*f,0.23*h,"60694b")
-		elif b==4 and j%5==0:
-			house(m,p,f)
-		elif b==2:
-			if j%4==1:
-				m.rod(p,p+Vector3.UP*3*f,0.21,0.15,"657951")
-				for k in [-1,1]:
-					m.rod(p+Vector3.UP*f,p+Vector3(k*0.65,1.35*f,0),0.13,0.13,"546941")
-					m.rod(p+Vector3(k*0.65,1.35*f,0),p+Vector3(k*0.65,2*f,0),0.13,0.1,"657951")
+				terrain(m,a,b,k)
+			if kind==2:
+				tunnel(m,a,b,k,j,i)
+			elif rail:
+				guard(m,a.rails[k],b.rails[k],side,j)
 			else:
-				stone(m,p,f,1.2*f,"ac6844")
-		else:
-			if b in [0,3]:
-				pine(m,p,f,b,n)
-			else:
-				var top=p+Vector3(0.22*f,4.7*f,0)
-				m.rod(p-Vector3.UP,top,0.24*f,0.1*f,"584737",5)
-				stone(m,top,2.2*f,2.8*f,LEAF[b])
-		var g=point(i,t,side*(5.4+road.noise(n+872)*1.9),-0.1,branch)
-		for leaf in [-1,0,1]:
-			var foot=g+Vector3.RIGHT*leaf*0.14
-			var peak=foot+Vector3(leaf*0.13,f*(0.26+road.noise(n+leaf)*0.24),0)
-			m.face(foot-Vector3.RIGHT*0.12,foot+Vector3.RIGHT*0.12,peak,peak,Color(LEAF[b]).lightened(0.1*abs(leaf)))
-	if not structure:
+				var lip=Vector3(side*0.42,0.62+0.16*sin(a.s*0.43),0)
+				var lip2=Vector3(side*0.42,0.62+0.16*sin(b.s*0.43),0)
+				var toe=Vector3.RIGHT*side*1.49
+				var p=a.ends[k]
+				var q=b.ends[k]
+				m.face(p,q,q+lip2,p+lip,a.ground.darkened(0.06))
+				m.face(p+lip,q+lip2,q+toe,p+toe,a.ground)
+			if j==0 and rail!=road.barrier(i-1):
+				var p=a.rails[k]
+				var q=a.ends[k]
+				m.box((p.x+q.x)/2,p.y+0.34,p.z,absf(q.x-p.x),0.68,0.12,"898783")
+			if kind!=2 and j%6==0:
+				var foot=a.rails[k] if rail else a.ends[k]+Vector3.UP*0.36
+				var p=foot+Vector3.RIGHT*side*0.21
+				m.box(p.x,p.y+0.51,p.z,0.12,1.05,0.13,"dedbc7")
+				m.box(p.x,p.y+0.90,p.z,0.135,0.22,0.15,"423f39")
+				m.box(p.x,p.y+0.94,p.z+0.08,0.09,0.11,0.02,"e56736")
+				var turn=road.slope(a.s+18)-road.slope(a.s-12)
+				if not kind and absf(turn)>0.29 and side*turn<0 and j%12==6:
+					chevron(m,p,-side)
+	if not kind:
+		for row in m.rows:
+			if absf(row.other-row.x)>11.0*maxf(row.w,row.w2):
+				var mid=(row.x+row.other)*0.5
+				var p=Vector3(mid,road.deck(row.s,mid)-0.09,i*48-row.s)
+				var grass=Color("889955") if road.region(row.s)!=3 else Color("efffff")
+				m.card(p,1.12,0.56,5,road.noise(row.s)*2.5,grass)
+		populate(m,i)
 		landmark(m,i)
-		for j in 26+detail*9:
-			var n=i*133+j
-			var side=1 if j%2 else -1
-			var t=road.noise(n+441)*48
-			var type=road.region(i*48+t,road.noise(n+848))
-			if type in [0,3] or (type==1 and j%3==0):
-				var p=ridge(i,t,side,24+road.noise(n+874)*22)
-				var col=Color(LEAF[type]).darkened(road.noise(n+752)*0.25)
-				var top=p+Vector3.UP*(7+road.noise(n+43)*11)
-				for axis in [Vector3.RIGHT,Vector3.BACK]:
-					m.face(p-axis*3-Vector3.UP*4,p+axis*3-Vector3.UP*4,top,top,col)
-		if road.region(i*48+24)==4:
-			for side in [-1,1]:
-				for j in range(0,48,4):
-					var branch=road.fork(i*48+j)*side>0
-					var a=point(i,j,side*7.25,0,branch)
-					var b2=point(i,j+4,side*7.25,0,road.fork(i*48+j+4)*side>0)
-					m.box(a.x,a.y+0.5,a.z,0.115,1.1,0.115,"635548")
-					for height in [0.44,0.85]:
-						m.rod(a+Vector3.UP*height,b2+Vector3.UP*height,0.05,0.05,"97826a",4)
-	for t in [0,12,24,36]:
-		for side in [-1,1]:
-			var branch=road.fork(i*48+t)*side>0
-			var p=point(i,t,(5.72 if barrier else 7.18)*side,0,branch)
-			m.box(p.x,p.y+0.41,p.z,0.15,0.87,0.14,"e9e6d2")
-			m.box(p.x,p.y+0.73,p.z,0.16,0.17,0.15,"b33c27")
-			if not structure and t==12 and road.noise(i+324)>0.44:
-				var direction=signf(road.slope(i*48+35)-road.slope(i*48))
-				if side==-direction:
-					chevron(m,p,direction)
-	if structure==2 and i%2==0:
-		var mouth=point(i,0,0,0)
-		m.box(mouth.x,mouth.y+5.7,0,19,1.25,0.9,"615d56")
-		for side in [-1,1]:
-			m.box(mouth.x+side*7.6,mouth.y+2.5,0,4,5.2,0.9,"716e60")
 	var rock=road.obstacle(i)
 	if is_finite(rock.x):
-		stone(m,Vector3(rock.x,road.height(rock.y),-24),Road.ROCK_RADIUS,1.18,"78655a")
+		var b=road.region(rock.y)
+		m.stone(Vector3(rock.x,road.deck(rock.y,rock.x),-24),Road.ROCK_RADIUS,1.22,ROCK[b],i,CAP[b],true)
 	return m
+
+func guard(m,p,q,side,j):
+	var last=Vector3(0.048*side,0.40,0)
+	for edge in [Vector2(0,0.5),Vector2(0.065,0.59),Vector2(0,0.7),Vector2(0.065,0.79)]:
+		var d=Vector3(edge.x*side,edge.y,0)
+		m.face(p+last,q+last,q+d,p+d,"bfc4bd" if d.x!=0 else "69757d")
+		last=d
+	if j%2==0:
+		m.box(p.x+side*0.123,p.y+0.38,p.z,0.14,0.81,0.14,"575c5c")
+
+func bridge(m,a,b,k,j):
+	var p=a.ends[k]
+	var q=b.ends[k]
+	# Twin steel ribs trace the deck, including on curved spans.
+	var shift=Vector3.RIGHT*(2*k-1)*0.46
+	var foot=a.rails[k]+shift
+	var next=b.rails[k]+shift
+	var u=fposmod(a.s,96)/96.0
+	var v=u+2.0/96
+	var arch=foot+Vector3.UP*(0.72+43*u*(1-u))
+	var end=next+Vector3.UP*(0.72+43*v*(1-v))
+	m.rod(arch,end,0.255,0.255,"465857",6)
+	m.rod(foot+Vector3.UP*1.14,next+Vector3.UP*1.14,0.073,0.073,"586764",4)
+	if j%2==0:
+		m.rod(foot,arch,0.078,0.078,"465554",4)
+	if k==0 and j%6==0 and u>0.16 and u<0.84:
+		var across=a.rails[1]-shift+Vector3.UP*(0.72+43*u*(1-u))
+		m.rod(arch,across,0.17,0.17,"465857",5)
+	var drop=Vector3.DOWN*1.05
+	m.face(p,q,q+drop,p+drop,"7b7469")
+	var x=a.x
+	var z=p.z
+	if k==0:
+		m.face(p+drop,a.ends[1]+drop,b.ends[1]+drop,q+drop,"5a5d5c")
+		var water=Vector3(0,-10,z)
+		var offset=Vector3.RIGHT*150
+		var along=Vector3.FORWARD*2
+		m.face(water-offset,water+offset,water+offset+along,water-offset+along,"486875")
+		if (j==0 and road.structure(floori(a.s/48)-1)!=1) or (j==23 and road.structure(floori(b.s/48))!=1):
+			var row=a if j==0 else b
+			for side in 2:
+				var start=row.ends[side]
+				for dist in [1.49,6,13,24,45,92,140]:
+					var stop=hillside(row,side,dist)
+					var toe=Vector3(start.x,-10,start.z)
+					m.face(start,stop,Vector3(stop.x,-10,stop.z),toe,row.ground.darkened(0.25))
+					start=stop
+			m.box(row.x,(row.ends[0].y-11)/2,row.ends[0].z,2*Road.BANK*row.w,row.ends[0].y+9,0.66,"726d60")
+		if j%8==0:
+			m.box(x,p.y-1.22,z,13.78,0.86,1.86,"867f73")
+			for side in [-1,1]:
+				m.box(x+side*4,(p.y-12)/2,z,1.55,p.y+10,1.8,"68655c")
+
+func tunnel(m,a,b,k,j,i):
+	var side=k*2-1
+	var p=a.rails[k]
+	var q=b.rails[k]
+	var last=Vector3.ZERO
+	var mouth=(j==0 and i%2==0) or (j==23 and i%2!=0)
+	var path=[Vector3.UP*0.56,Vector3.UP*3.25,Vector3(-side*0.52,4.33,0),Vector3(-side*1.67,5.22,0),Vector3(-side*3.47,5.78,0)]
+	var colors=["514e49","776f62","5a5752","4a4948","373839"]
+	for h in path.size():
+		var d=path[h]
+		m.face(p+last,q+last,q+d,p+d,colors[h])
+		if j%3==0:
+			m.face(p+last,p+d,p+d+Vector3(0,0.0,-0.26)+Vector3.LEFT*side*0.035,p+last+Vector3(0,0,-0.26)+Vector3.LEFT*side*0.035,"393833")
+		if mouth:
+			var v=p if j==0 else q
+			var out=Vector3(side*6,0,0)
+			m.face(v+last,v+d,v+d+out,v+last+out,"91897d")
+		last=d
+	var stripe=Vector3(-side*0.045,0.82,0)
+	var stripe_top=stripe+Vector3.UP*0.18
+	m.face(p+stripe,q+stripe,q+stripe_top,p+stripe_top,"ce883e")
+	if j%6==2:
+		m.box(p.x-side*1.37,p.y+4.86,p.z,0.44,0.17,1.5,"ffe7b8")
+	if k==0:
+		var end=last*Vector3(-1,1,1)
+		m.face(p+last,q+last,b.rails[1]+end,a.rails[1]+end,"35373a")
+		if mouth:
+			var row=a if j==0 else b
+			var v=row.rails[0]
+			var w=row.rails[1]
+			m.face(v+last,w+end,w+end+Vector3.UP*2.9,v+last+Vector3.UP*2.9,"938d82")
+			m.box(row.x,(v.y+w.y)/2+7.18,v.z,26,2.8,0.68,"716d63")
+			for foot in [v,w]:
+				var side_sign=signf(foot.x-row.x)
+				m.box(foot.x+side_sign*1.9,foot.y+6.3,v.z,10.6,1.07,0.61,"797871")
+				m.box(foot.x+side_sign*4.1,foot.y+2.52,v.z,7.92,7.16,0.56,"807d75")
+				for band in 5:
+					m.box(foot.x+side_sign*0.31,foot.y+0.34+band*0.46,v.z,0.48,0.43,0.76,"c9be93" if band%2 else "4c4841")
+			for sign_x in [-1,1]:
+				m.stone(Vector3(row.x+sign_x*16,v.y,v.z),8,10,"686561",i,"646643")
+
+func hillside(row,k,distance):
+	var side=2*k-1
+	var s=row.s
+	var p=row.ends[k]+Vector3.RIGHT*side*distance
+	var h=(0.78+0.21*sin(s*0.054+side+distance*0.28)+0.14*sin(s*0.16+road.key%25)+0.06*sin(s*0.73))
+	p.y+=row.rise*h*smoothstep(2,54,distance)
+	if k==1:
+		p.y=lerpf(p.y,-5,row.sea*smoothstep(0,13,distance))
+	return p
+
+func ridge(i,t,side,offset):
+	var row=section(i,t)
+	return hillside(row,int(side>0),offset-7)
+
+func terrain(m,a,b,k):
+	var p=a.ends[k]
+	var q=b.ends[k]
+	for dist in [1.49,6,13,24,45,92,140]:
+		var u=hillside(a,k,dist)
+		var v=hillside(b,k,dist)
+		var shade=0.08+0.06*sin(a.s*0.39+k)
+		var color=a.ground.darkened(shade if dist>2 else 0.18)
+		if dist>=24 and k==1:
+			color=color.lerp(Color("426d7e"),a.sea)
+		if k:
+			m.face(p,u,v,q,color)
+		else:
+			m.face(p,q,v,u,color)
+		p=u
+		q=v
+
+# Stations are reused by props. Only the designated collision partners
+# appear inside the closed banks. Horizontal detail varies only beyond them.
+func populate(m,i):
+	for k in 2:
+		var side=k*2-1
+		var tree=road.trunk(i,side)
+		if is_finite(tree.x):
+			var p=Vector3(tree.x,road.deck(tree.y,tree.x),i*48-tree.y)
+			m.tree(p,road.trunk_scale(i,side),road.region(tree.y),absi(i*83),true)
+		for j in 24:
+			var row=m.rows[j]
+			var n=31000+i*139+k*57+j
+			var b=road.region(row.s,road.noise(n+84))
+			var lush=b in [0,3]
+			var f=0.65+0.73*road.noise(n)
+			var pos=hillside(row,k,0.66)
+			pos.y+=0.26 if not road.barrier(i) else -0.07
+			if b!=3 and road.noise(n+45)>[0.23,0.57,0.84,1.0,0.41,0.59][b]:
+				var grass=Color(["7eaa69","a9b189","d2b37c","ffffff","abb856","bdac82"][b])
+				m.card(pos,2.8*f,0.84*f,5,side*1.18,grass)
+			if j%3==1 and b not in [2,3] and (k==0 or b!=5):
+				var bush=hillside(row,k,2.1)-Vector3.UP*0.22
+				m.card(bush,4*f,2.36*f,4,side*0.8,Color.WHITE)
+				m.card(bush,3*f,2*f,4,-side*0.4,Color.WHITE)
+			if b==5 and k==1:
+				continue
+			if j%6==2 and b!=4 and (b!=2 or road.noise(n+304)>0.36):
+				var cliff=b in [1,5] or (b==2 and road.noise(n+615)>0.6)
+				var r=(4.7 if cliff else 1.61)*f
+				var p=hillside(row,k,2+r*1.85)
+				var h=r*(2.27 if cliff else 0.88)
+				m.stone(p,r,h,ROCK[b],n,CAP[b])
+				if b==2 and cliff:
+					m.stone(p+Vector3.RIGHT*side*17,8,13*f,"894633",n+9,"bd7544")
+			if b==4:
+				if j%12==5 and (k or road.noise(i+j)>0.34):
+					m.house(hillside(row,k,9.6+road.noise(n)*6),absi(n))
+				if j%2==0:
+					var a=hillside(row,k,1.8)
+					var next=hillside(m.rows[j+2],k,1.8)
+					if j==22: m.box(next.x,next.y+0.61,next.z,0.13,1.31,0.13,"534435")
+					m.box(a.x,a.y+0.61,a.z,0.13,1.31,0.13,"534435")
+					for height in [0.54,1.07]:
+						m.rod(a+Vector3.UP*height,next+Vector3.UP*height,0.064,0.064,"947557",4)
+				if j==8 and k:
+					var p=hillside(row,k,3.1)
+					m.rod(p,p+Vector3.UP*7,0.165,0.09,"59453a",6)
+					m.box(p.x,p.y+6.69,p.z,2.56,0.12,0.13,"4a4438")
+					for shift in [-1,1]:
+						m.box(p.x+shift,p.y+6.86,p.z,0.13,0.27,0.12,"aaa89b")
+			if j%3==0 and (lush or j%2==0):
+				var p=hillside(row,k,3.4+4*road.noise(n+61))-Vector3.UP*0.21
+				if b==2:
+					if road.noise(n+83)<0.45: continue
+					m.cactus(p,f)
+				elif b!=1 or road.noise(n+10)>0.25:
+					m.tree(p,f,b,absi(n),true)
+			if b==2:
+				continue
+			var layers=(2+detail) if lush else (1+detail)
+			for layer in layers:
+				var id=n+731*layer
+				var d=12+layer*9+road.noise(id+49)*9
+				if b==4: d+=12
+				var p=hillside(row,k,d)-Vector3.UP*1.8
+				p.z+=road.noise(id+336)*1.94
+				m.tree(p,0.94+road.noise(id+127)*0.91,b,absi(id))
 
 func landmark(m,i):
 	# A fixed location in a zone, independent of streaming order and quality.
@@ -243,7 +382,7 @@ func landmark(m,i):
 	var p=ridge(i,24,side,22)
 	var up=Vector3.UP
 	if biome==5:
-		stone(m,p-up*2,6,3,"756e62")
+		m.stone(p-up*2,6,3,"756e62",i,"85816d")
 		for j in 4:
 			m.rod(p+up*(0.6+3*j),p+up*(3.6+3*j),2.15-0.22*j,1.93-0.22*j,"e7ddbf" if j%2==0 else "ac4430",10)
 		m.rod(p+up*12.6,p+up*13,2,2,"383f48",10)
@@ -271,69 +410,9 @@ func landmark(m,i):
 			for x in [-1,1]:
 				m.box(p.x+x*1.38,p.y+y,p.z,0.41,1.8,0.32,"cdc9b7")
 
-func pine(m,p,f,b,n):
-	var crown=Color(LEAF[b]).darkened(road.noise(n+129)*0.27)
-	m.rod(p-Vector3.UP,p+Vector3.UP*4.5*f,0.235*f,0.12*f,"483f36",5)
-	for k in 3:
-		var base=p+Vector3.UP*(1.47+k*1.51)*f
-		var tip=base+Vector3(0.11,3.5*f,0)
-		var radius=(2.26-0.37*k)*f
-		if detail==0:
-			m.rod(base,tip,radius,0.03,crown.lightened(0.05*k),5)
-		else:
-			for j in 8:
-				var corners=[]
-				for h in [j,j+1]:
-					var theta=h*PI/4+k*0.45
-					var len=radius*(0.86+road.noise(n+h%8)*0.28)
-					corners.append(base+Vector3(cos(theta)*len,0.47*(h%2),sin(theta)*len))
-				m.face(corners[0],corners[1],tip,tip,crown.lightened(k*0.045))
-		if b==3:
-			m.rod(base+Vector3.UP*f,tip+Vector3.UP*0.2,radius*0.74,0.03,"d4e3ea",6)
-
-func stone(m,p,w,h,col):
-	m.rod(p,p+Vector3(0.1,h*0.66,0),w,w*0.78,col,6)
-	m.rod(p+Vector3(0.1,h*0.66,0),p+Vector3(w*0.3,h,0),w*0.78,w*0.38,Color(col).lightened(0.08),6)
-
-func house(m,p,f):
-	m.box(p.x,p.y+1.3,p.z,5,4,4,"e1ca9f")
-	m.box(p.x-1.38,p.y+3.92,p.z-0.63,0.42,1.64,0.42,"885547")
-	m.box(p.x,p.y+1.22,p.z+2.01,0.87,2.45,0.06,"735343")
-	m.loft([[p.x,p.y+3.3,p.z,5.8,4.7],[p.x,p.y+4.0+f,p.z,0.15,4.7]],"874835")
-	for side in [-1,1]:
-		m.box(p.x+side*2.51,p.y+1.8,p.z,0.05,1.1,1.1,"38434a")
-		m.box(p.x+side*1.35,p.y+1.8,p.z+2.01,1.1,1.1,0.05,"38434a")
-
 func tint(palette,s):
 	var n=road.zone(s)
 	return Color(palette[road.route[posmod(n,6)]]).lerp(Color(palette[road.route[posmod(n+1,6)]]),road.blend(s))
-
-func ridge(i,t,side,offset):
-	var s=i*48+t
-	var p=point(i,t,side*offset,-0.04,road.fork(s)*side>0)
-	var rise=road.mix_at([6,24,5,14,3,16],s)
-	var sea=road.mix_at([0,0,0,0,0,1],s) if side>0 else 0
-	var hill=(0.7+0.21*sin(s*0.053+side+offset)+0.12*sin(s*0.16+road.key%25))
-	p.y+=rise*hill*smoothstep(13,92,offset)*(1-sea)
-	return p
-
-func bank(m,i,t,side,ground):
-	var s=i*48+t
-	var sea=road.mix_at([0,0,0,0,0,1],s) if side>0 else 0
-	var a=ridge(i,t,side,7)
-	var b=ridge(i,t+2,side,7)
-	for offset in [19,43,85]:
-		var c=ridge(i,t+2,side,offset)
-		var d=ridge(i,t,side,offset)
-		var col=ground.darkened(0.06).lerp(Color("547e89"),sea)
-		if offset==85:
-			col=col.lerp(Color("536679"),0.5)
-		if side>0:
-			m.face(a,d,c,b,col)
-		else:
-			m.face(a,b,c,d,col)
-		a=d
-		b=c
 
 func chevron(m,p,dir):
 	m.box(p.x,p.y+1.05,p.z,0.06,2.1,0.06,"696b68")

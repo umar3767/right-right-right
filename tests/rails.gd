@@ -71,9 +71,51 @@ func _initialize():
 	car.state.merge({x=3.4,v=28.0,yaw=0.67},true)
 	for j in 12: car.step(DT)
 	check(car.state.reason=="crash","severe")
+	var replay=at_fps(60)
+	check(replay.reason=="damage" and replay==at_fps(30) and replay==at_fps(144),"fixed time wear")
+	car=lane()
+	for i in 36:
+		# Separate identical nonfatal scrapes. Resetting only the approach
+		# isolates cumulative wear from speed lost during previous hits.
+		car.state.merge({x=4.4,yaw=0.12,v=18.0},true)
+		car.control(0.18,1)
+		for j in 26: car.step(DT)
+		if car.state.over: break
+		var wear=car.state.damage
+		car.state.merge({x=0.0,yaw=0.0,v=0.0},true)
+		car.control(0,0)
+		for j in 45: car.step(DT)
+		check(is_equal_approx(wear,car.state.damage),"no wear away from rail")
+	print("separated scrapes ",car.state.impact," damage=",car.state.damage)
+	check(car.state.reason=="damage" and car.state.impact>1,"repeated scrapes")
+	var speeds=[]
+	var turns=[]
+	for wear in [0.0,0.4,0.8]:
+		car=lane()
+		car.state.damage=wear
+		car.control(0,1)
+		for j in 72: car.step(DT)
+		speeds.append(car.state.v)
+		car.state.v=8.0
+		car.control(0.35,0)
+		for j in 14: car.step(DT)
+		turns.append(car.yaw_rate)
+	check(speeds[0]>speeds[1] and speeds[1]>speeds[2],"power impairment")
+	check(turns[0]>turns[1] and turns[1]>turns[2],"steering impairment")
 	shared_damage()
 	print("rails checks=",checks," failures=",failures)
 	quit(int(failures>0))
+
+func at_fps(fps):
+	var car=lane()
+	car.control(0.27,1)
+	var clock=0
+	for frame in 30*fps:
+		clock+=60
+		while clock>=fps:
+			car.step(DT)
+			clock-=fps
+	return car.state
 
 func shared_damage():
 	var hub=preload("../server/rooms.gd").new()

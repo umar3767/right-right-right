@@ -1,5 +1,5 @@
 extends SceneTree
-# Two real v3 peers. Run manually over WSS, or set ROAD_URL for a local server.
+# Two real v4 peers. Run manually over WSS, or set ROAD_URL for a local server.
 const Link=preload("res://link.gd")
 var host=Link.new()
 var guest=Link.new()
