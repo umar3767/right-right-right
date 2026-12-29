@@ -1,9 +1,10 @@
 # Refinement progress — 0.3.0
 - Branch: refinement/0.3.0
 - Baseline: 99c1c63b5526297dc4080a00615d6eb0eda88a6a (0.2.0, post-RC1 verification documentation); release source ff61e56a69295161cc9825fb19691c2d2f9889c4.
-- Current stage: 01 IN_PROGRESS, 02–04 LOCKED. Base 24f9490. Captures and pending report under docs/screens/refinement/stage01.
-- Pushed 285894e, CI 52463319747 build passed after fixing grep, bake order and test mixer teardown. Protocol 3 on local ws://127.0.0.1:9080 only. Shared dynamics, contacts, bank/trunk/rail geometry, car, glass and camera complete.
-- Vehicle 43, core 75623, extended 191530, glass 2365, rendered visibility 12×2 passed. Long 72000 ticks/12024 m. Rematch, client and preflight Android emulator pair passed. Reproduced intermittent audio teardown issue, 4 clean exits after fix. CI 52464548309 passed on d5896ed. Windows close 0, soak 18051 m. Publishing v0.3.0-rc1. Next: verify published SHA, download, signature, emulator and owner gate.
+- Current stage: 01 WAITING_FOR_OWNER. 02–04 LOCKED. [Report, renders and manual tests](docs/screens/refinement/stage01/README.md).
+- [v0.3.0-rc1](https://github.com/umar3767/right-right-right/releases/tag/v0.3.0-rc1) source d9841510997f0fc2876bbabc510c9fb72f28f62f. [CI 52466413198](https://github.com/umar3767/right-right-right/actions/runs/52466413198) build and publish passed.
+- Downloaded RightRightRight.apk SHA-256 c0c000f123aa0a70ba593b247de28b3342ea60dcd2ab1a98ee1ffc7e8842411a. Verified SHA256SUMS, v2/v3, ARM64, API 24/36, INTERNET/VIBRATE and games.rrr.right.preview01 code 3. Local copies in build/v0.3.0-rc1/ with tested Windows x64 EXE.
+- Core 75623, extended 191530, vehicle 43, glass 2365 and rendered visibility 12×2 passed. Long 72000 ticks/12024 m. Preflight soak 18051 m in 30 min. Published APK passed driver practice and navigator disconnect/resume on API 35 emulator. Protocol 3 local ws://127.0.0.1:9080 only. Physical devices, Internet play and owner acceptance pending.
 - Existing release and production WSS remain unchanged. Do not use production for incompatible candidate protocol.
 - Owner acceptance: pending all stages. After each candidate record exact source SHA, tag/artifact, SHA-256, CI and tested scope, limitations, and WAITING_FOR_OWNER. A plain resume while waiting is not approval; explicit approval opens exactly the next stage. If user reports a bug, reopen active stage.
 - Before stage 03, remind owner they wanted to review the settings and show what to retain; use stage 03 defaults if they explicitly authorize proceeding without more choices.
