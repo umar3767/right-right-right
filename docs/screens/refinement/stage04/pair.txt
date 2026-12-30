@@ -1,0 +1,17 @@
+AVD RRR35, adb forward and reverse empty
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Host wss://road-rc4-candidate.up.railway.app/
+ROOM [hidden]
+RUN driver, dirty windshield, seed=901583678.0
+Test ADB 5048 stopped
+MOVED m=10.9117098304213
+Test ADB 5048 still stopped after at least 14 s
+TOTAL PSS:   462938            TOTAL RSS:   507968       TOTAL SWAP PSS:   148123
+SIGNAL left
+PAUSED tick=1131.0
+DISCONNECTED
+TOTAL PSS:   461756            TOTAL RSS:   504340       TOTAL SWAP PSS:   151273
+RESUMED same trip, tick=1132.0
+PASS packed Windows driver and Android navigator over public WSS
+TOTAL PSS:   458253            TOTAL RSS:   501180       TOTAL SWAP PSS:   151133

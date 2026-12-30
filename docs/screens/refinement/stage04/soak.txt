@@ -1,0 +1,44 @@
+0.3.0-rc4 Intel(R) UHD Graphics
+scene ready ms=3792.674
+garage drawn ms=3807.717
+navigator seed=7481 setup_ms=112.954
+spike navigator tick=8 ms=64.209 draw_ms=43.381 chunks=3->4 chunk_change=false
+navigator first frame ms=4955.65
+navigator minute=1 tick=3606 m=592 chunks=7 draws=72 primitives=38639 static_bytes=0 spikes=1
+navigator minute=2 tick=7205 m=1194 chunks=7 draws=73 primitives=39701 static_bytes=0 spikes=1
+navigator minute=3 tick=10805 m=1796 chunks=7 draws=73 primitives=45605 static_bytes=0 spikes=1
+navigator minute=4 tick=14405 m=2399 chunks=7 draws=74 primitives=47873 static_bytes=0 spikes=1
+navigator minute=5 tick=18005 m=3000 chunks=7 draws=75 primitives=47873 static_bytes=0 spikes=1
+navigator minute=6 tick=21606 m=3603 chunks=7 draws=75 primitives=47873 static_bytes=0 spikes=1
+navigator minute=7 tick=25206 m=4205 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=8 tick=28806 m=4808 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=9 tick=32405 m=5410 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=10 tick=36005 m=6013 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=11 tick=39605 m=6615 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=12 tick=43205 m=7217 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=13 tick=46806 m=7820 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=14 tick=50406 m=8422 chunks=7 draws=75 primitives=49373 static_bytes=0 spikes=1
+navigator minute=15 tick=54006 m=9024 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=1
+driver seed=503 setup_ms=272.49
+spike driver tick=1 ms=141.539 draw_ms=67.607 chunks=3->4 chunk_change=false
+driver first frame ms=905340.26
+driver minute=1 tick=3593 m=585 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=2
+spike driver tick=4229 ms=148.447 draw_ms=1.801 chunks=7->7 chunk_change=false
+driver minute=2 tick=7185 m=1186 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=3
+driver minute=3 tick=10785 m=1788 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=3
+driver minute=4 tick=14385 m=2391 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=3
+driver minute=5 tick=17985 m=2992 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=3
+spike driver tick=18044 ms=103.359 draw_ms=2.007 chunks=6->6 chunk_change=false
+spike driver tick=18045 ms=74.368 draw_ms=3.849 chunks=6->7 chunk_change=false
+spike driver tick=18046 ms=89.248 draw_ms=2.054 chunks=7->7 chunk_change=false
+driver minute=6 tick=21572 m=3593 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=7 tick=25172 m=4196 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=8 tick=28772 m=4798 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=9 tick=32373 m=5400 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=10 tick=35973 m=6002 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=11 tick=39573 m=6606 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=12 tick=43173 m=7208 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=13 tick=46773 m=7810 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=14 tick=50373 m=8412 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+driver minute=15 tick=53973 m=9015 chunks=7 draws=75 primitives=53935 static_bytes=0 spikes=6
+elapsed_ms=1800410 total_m=18039.2851509107 frames=107974 chunks=7 draws=75 primitives=53935 spikes=6 resolution=(1152, 540) p50/p95/p99/max wall=16.665/17.217/17.974/148.447 viewport_cpu=1.530/2.422/5.182/65.944 viewport_gpu=1.372/2.364/10.365/14.476

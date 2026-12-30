@@ -1,0 +1,91 @@
+extends SceneTree
+# External test runner only. The EXE supplies every res:// resource.
+var app
+var clock=0
+var phase="room"
+var tick=0
+var seed_id=0
+var frozen=false
+var lost=false
+var signal_seen=false
+var brake_at=0
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	app=load("res://main.tscn").instantiate()
+	root.add_child(app)
+	if ProjectSettings.get_setting("application/config/version")!="0.3.0-rc4":
+		quit(1)
+		return
+	app.ui.action("play")
+	app.ui.action("create")
+	print("Host ",app.link.endpoint)
+	clock=Time.get_ticks_msec()
+
+func _process(_dt):
+	if not clock: return false
+	if Time.get_ticks_msec()-clock>175000 or (app.page=="error" and phase!="exit"):
+		printerr("FAIL ",phase," ",app.error)
+		quit(1)
+		return true
+	match phase:
+		"room":
+			if app.page=="lobby":
+				print("ROOM ",app.snap.code)
+				app.ui.action("ready")
+				phase="ready"
+		"ready":
+			if app.snap.ready.count(true)==2:
+				app.ui.action("start")
+				phase="start"
+		"start":
+			if app.page=="run" and app.driver and app.car.muddy:
+				seed_id=app.a.seed
+				print("RUN driver, dirty windshield, seed=",seed_id)
+				phase="drive"
+		"drive":
+			if app.a.tick>250:
+				Input.action_press("ui_up")
+				if app.a.dist>=5:
+					Input.action_release("ui_up")
+					Input.action_press("ui_down")
+					brake_at=app.a.tick
+					phase="brake"
+		"brake":
+			if app.a.v<0.3 or app.a.tick-brake_at>80:
+				Input.action_release("ui_down")
+				print("MOVED m=",app.a.dist)
+				phase="signal"
+		"signal":
+			if app.warning=="left":
+				print("SIGNAL left")
+				signal_seen=true
+				phase="pause"
+		"pause":
+			if app.partner_pause or app.waiting:
+				frozen=true
+				tick=app.a.tick
+				print("PAUSED tick=",tick)
+				phase="return"
+		"return":
+			if app.waiting and not lost:
+				lost=true
+				print("DISCONNECTED")
+			if app.waiting or app.partner_pause:
+				if app.a.tick!=tick:
+					printerr("FAIL unpaused")
+					quit(1)
+					return true
+			elif app.a.tick>tick and app.a.seed==seed_id and frozen and lost and signal_seen:
+				print("RESUMED same trip, tick=",app.a.tick)
+				app.home()
+				phase="exit"
+				clock=Time.get_ticks_msec()
+		"exit":
+			if Time.get_ticks_msec()-clock>=2500:
+				print("PASS packed Windows driver and Android navigator over public WSS")
+				app.shutdown()
+				clock=0
+	return false

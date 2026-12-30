@@ -1,0 +1,86 @@
+import {spawn,execFileSync} from 'node:child_process'
+import {setTimeout as delay} from 'node:timers/promises'
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {createConnection} from 'node:net'
+const apk='games.rrr.right.preview04'
+const exe=resolve('build/v0.3.0-rc4/RightRightRight-04.exe')
+assert.equal(createHash('sha256').update(readFileSync(exe)).digest('hex'),'2894e73c75304027b295b39103d9717de91ca6bf01dfea251e851fd5394c6688')
+const bridge=(...args)=>execFileSync('adb',['-P','5048',...args],{encoding:'utf8',timeout:20000}).trim()
+const adb=(...args)=>bridge('-s','emulator-5584',...args)
+const checkOff=()=>new Promise((ok,fail)=>{
+ const probe=createConnection(5048,'127.0.0.1')
+ probe.once('error',e=>e.code==='ECONNREFUSED'?ok():fail(e))
+ probe.once('connect',()=>{probe.destroy();fail(Error('Test ADB is still listening'))})
+})
+assert.equal(adb('emu','avd','name').split(/\r?\n/)[0].trim(),'RRR35')
+assert.equal(adb('reverse','--list'),'')
+assert.equal(bridge('forward','--list'),'')
+assert.deepEqual(bridge('devices').split(/\r?\n/).slice(1).map(l=>l.trim().split(/\s/)[0]),['emulator-5584'])
+console.log('AVD RRR35, adb forward and reverse empty')
+const tap=async(x,y)=>{adb('shell','input','tap',String(x),String(y));await delay(950)}
+const shot=(name)=>{
+  adb('shell','screencap','-p','/data/local/tmp/test04.png')
+  adb('pull','/data/local/tmp/test04.png','build/'+name+'.png')
+  console.log(adb('shell','dumpsys','meminfo',apk).split('\n').find(s=>s.includes('TOTAL PSS:'))?.trim())
+}
+const path=s=>resolve(s).replaceAll('\\','/')
+const host=spawn(process.env.GODOT,['--headless','--main-pack',path(exe),'--script',path('build/pair_pack.gd'),'--','--public'],{windowsHide:true})
+let log=''
+host.stdout.on('data',s=>{log+=s;process.stdout.write(String(s).replace(/ROOM \d{6}/,'ROOM [hidden]'))})
+host.stderr.on('data',s=>process.stderr.write(s))
+async function until(pattern,ms=40000){
+ const t=Date.now()
+ while(!pattern.test(log)){
+   if(host.exitCode!==null || Date.now()-t>ms)throw Error(String(pattern))
+   await delay(200)
+ }
+}
+try{
+  await until(/ROOM \d{6}/)
+  const code=log.match(/ROOM (\d{6})/)[1]
+  await tap(193,274)
+  await tap(192,237)
+  for(const digit of code){
+    const i=digit==='0'?10:Number(digit)-1
+    await tap(105+124*(i%3),177+70*Math.floor(i/3))
+  }
+  await tap(352,384)
+  await delay(3500)
+  await tap(190,315)
+  await until(/RUN driver/)
+  bridge('kill-server')
+  try {
+    await delay(700)
+    await checkOff()
+    console.log('Test ADB 5048 stopped')
+    await delay(14000)
+    await until(/MOVED/)
+    await checkOff()
+    console.log('Test ADB 5048 still stopped after at least 14 s')
+  } finally {
+    bridge('start-server')
+    adb('wait-for-device')
+  }
+  assert.equal(adb('reverse','--list'),'')
+  assert.equal(bridge('forward','--list'),'')
+  shot('published-ride')
+  await tap(80,414)
+  await until(/SIGNAL left/)
+  const pid=adb('shell','pidof',apk)
+  adb('shell','input','keyevent','HOME')
+  await until(/DISCONNECTED/)
+  adb('shell','am','start','-W','-n',apk+'/com.godot.game.GodotAppLauncher')
+  await delay(5500)
+  assert.equal(adb('shell','pidof',apk),pid)
+  shot('published-return')
+  await tap(600,221)
+  await until(/PASS packed/)
+  await delay(2500)
+  shot('published-close')
+  assert.equal(host.exitCode,0)
+} finally {
+  if(host.exitCode===null)host.kill()
+}
