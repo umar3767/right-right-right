@@ -176,3 +176,30 @@ level=1 fov=72 protected=35312 errors=0 covered=6190 leaks=0
 level=2 fov=58 protected=40696 errors=0 covered=8115 leaks=0
 level=2 fov=72 protected=35312 errors=0 covered=6180 leaks=0
 visibility checks=12 failures=0
+
+
+GitHub Actions 52692010285 / build 163070757593
+Summary: 0 errors, 0 warnings in 34 files checked
+core checks=75623 failures=0
+vehicle checks=43 failures=0
+landscape checks=175117 failures=0
+rails checks=28 failures=0
+extended checks=191530 failures=0
+interface checks=61 failures=0
+gps checks=6053 failures=0 poses=756
+glass checks=2365 failures=0
+menu exit with radio
+client failures=0 online=false
+long trip metres=12021 ticks=72000 peak_chunks=7 memory_delta=3704100
+PASS separate clients, command delay ms 85 jitter false role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+PASS separate clients, command delay ms 50 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+PASS separate clients, command delay ms 150 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+PASS separate clients, command delay ms 300 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+PASS local malformed, binary, oversized, version, code, rate
+PASS room expired and old token rejected, observed ms 30005
+client failures=0 online=true
+Signer #1 certificate SHA-256 digest: 9c5dfd429832a40df9a92520c4539d21f57ba4335b7d6d18c79ca18dc338c3a9
+
+Android / node tests/android-pair.mjs --resume
+Shared ride distance 7.25248886988648
+PASS manual warning, Home, frozen tick, same process, resume. Socket dropped: true
