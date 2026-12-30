@@ -30,6 +30,30 @@ func build(garage,driver=true,difficulty=1,quality=1):
 	home=garage
 	muddy=not garage and driver
 	resolution=quality
+	var name_key="garage" if garage else ("driver" if driver else "navigator")+str(mini(1,quality))
+	var path="res://baked/"+name_key+".scn"
+	if ResourceLoader.exists(path):
+		var model=load(path).instantiate()
+		add_child(model)
+		if garage: return
+		wheel=model.get_node("Wheel")
+		tach=model.get_node("Tach")
+		needle=model.get_node("Speed")
+		lever=model.get_node("Lever")
+		gps=model.get_node("GPS")
+		for i in 2:
+			sweep.append(model.get_node("Hinge%d/Blade"%i))
+			arms.append([model.get_node("Arm%d"%i),wheel.get_node("Hand%d"%i),shoulder(2*i-1)])
+	else:
+		construct(garage,driver,quality)
+	if not garage:
+		windscreen(difficulty)
+		mirrors()
+
+# The bake and source-only fallback share exactly the same geometry.
+func construct(garage,driver,quality):
+	home=garage
+	resolution=quality
 	var m=Body.new(quality)
 	m.band=1
 	if garage:
@@ -63,12 +87,22 @@ func build(garage,driver=true,difficulty=1,quality=1):
 	m.rod(Vector3(0,1.497,-0.465),Vector3(0,1.403,-0.472),0.026,0.016,INK)
 	m.pad(0,1.384,-0.465,0.331,0.113,0.066,0.029,INK)
 	m.pad(0,1.384,-0.434,0.297,0.084,0.011,0.005,"657272")
-	windscreen(difficulty)
+	if garage: windscreen(1)
 	cabin(m)
 	if not garage:
 		occupants(m,driver)
-		mirrors()
+		wheel.name="Wheel"
+		tach.name="Tach"
+		needle.name="Speed"
+		lever.name="Lever"
+		gps.name="GPS"
+		for i in 2:
+			sweep[i].get_parent().name="Hinge%d"%i
+			sweep[i].name="Blade"
+			arms[i][0].name="Arm%d"%i
+			arms[i][1].name="Hand%d"%i
 	m.put(self)
+	if garage: workshop()
 
 func exterior(m):
 	m.shell([[0,0.174,0,1.59,3.52,0.22],[0,0.26,0,1.75,3.74,0.192],
@@ -308,6 +342,9 @@ func digit(m,p,n):
 			var y=[2,1,-1,-2,-1,1,0][i]
 			m.box(p.x+x*0.003,p.y+y*0.003,p.z,0.006 if x==0 else 0.0014,0.0014 if x==0 else 0.006,0.001,"fff0ca")
 
+func shoulder(i):
+	return Vector3(-0.39+0.236*i,0.752,0.178)
+
 func occupants(m,driver):
 	for i in [-1,1]:
 		var hand=Body.new(resolution)
@@ -333,7 +370,7 @@ func occupants(m,driver):
 		sleeve.band=2
 		sleeve.shell([[0,0,0,0.14,0.132,0.065],[0,0.26,0,0.139,0.128,0.061],[0,0.79,0,0.097,0.104,0.046],
 			[0,0.87,0,0.107,0.104,0.051],[0,0.91,0,0.087,0.084,0.04],[0,1,0,0.072,0.071,0.034]],"27354a")
-		arms.append([sleeve.put(self),palm,Vector3(-0.39+0.236*i,0.752,0.178)])
+		arms.append([sleeve.put(self),palm,shoulder(i)])
 	var px=0.39 if driver else -0.39
 	m.rod(Vector3(px,0.72,0.17),Vector3(px,1.195,0.19),0.23,0.206,"456561")
 	m.rod(Vector3(px,1.19,0.118),Vector3(px,1.445,0.146),0.119,0.139,"bb7952")
@@ -406,6 +443,8 @@ func animate(a,wet=0):
 
 func garage_set():
 	build(true)
+
+func workshop():
 	var m=Batch.new()
 	for k in 4:
 		var x=1.29-k*0.11

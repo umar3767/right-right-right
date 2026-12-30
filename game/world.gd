@@ -23,6 +23,10 @@ func setup(r,quality):
 	road=r
 	detail=quality
 	reach=4+quality
+	materials()
+	stream(0)
+
+func materials():
 	tarmac.shader=preload("res://rally.gdshader")
 	tarmac.set_shader_parameter("aggregate",load("res://baked/aggregate.res"))
 	patina.shader=preload("res://weathered.gdshader")
@@ -47,7 +51,6 @@ func setup(r,quality):
 	backdrop.mesh=screen
 	backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(backdrop)
-	stream(0)
 
 func atmosphere(a,haze,wet,light):
 	backdrop.position=Vector3(-position.x,55-position.y,-position.z)

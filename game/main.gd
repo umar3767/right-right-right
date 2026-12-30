@@ -72,7 +72,6 @@ func restore(config:ConfigFile):
 	best=maxi(0,record) if record is int else 0
 
 func _ready():
-	get_tree().auto_accept_quit=false
 	var path="user://road.cfg"
 	if OS.has_feature("windows") and not FileAccess.file_exists(path):
 		for version in ["03","02"]:
@@ -104,7 +103,44 @@ func _ready():
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.resized.connect(ui.reset)
 	options()
+	if get_tree().current_scene==self and OS.has_feature("windows") and DisplayServer.get_name()!="headless":
+		await warmup()
+	get_tree().auto_accept_quit=false
 	home()
+	if get_tree().current_scene==self and OS.has_feature("windows") and "--rrr-soak" in OS.get_cmdline_user_args():
+		ui.set_process_input(false)
+		var benchmark=preload("res://benchmark.gd").new()
+		add_child(benchmark)
+		benchmark.run.call_deferred(self)
+
+func warmup():
+	set_process(false)
+	set_physics_process(false)
+	ui.set_process_input(false)
+	ui.hide()
+	var loader=preload("res://warmup.gd").new()
+	add_child(loader)
+	await loader.prepare(pref.lang)
+	# Finish the variants that depend on both scene lighting and vertex format.
+	for seat in [true,false]:
+		driver=seat
+		ride(7481)
+		paused=true
+		world.atmosphere(a,Color("abc5d4"),0,1)
+		car.rain_on_glass(1,1)
+		lights.visible=false
+		loader.fraction=0.94 if seat else 1.0
+		loader.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if seat:
+			lights.visible=true
+			await RenderingServer.frame_post_draw
+	driver=true
+	loader.free()
+	ui.show()
+	ui.set_process_input(true)
+	set_process(true)
+	set_physics_process(true)
 
 func _exit_tree():
 	if radio:

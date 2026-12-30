@@ -1,8 +1,8 @@
 config_version=5
 [application]
-config/version="0.3.0-rc3"
+config/version="0.3.0-rc4"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="RightRightRight-Stage03"
+config/custom_user_dir_name="RightRightRight-Stage04"
 config/name="Right! Right! Right!"
 config/icon="res://icon.svg"
 run/main_scene="res://main.tscn"
@@ -19,6 +19,9 @@ pointing/emulate_touch_from_mouse=true
 sensors/enable_accelerometer=true
 sensors/enable_gravity=true
 [rendering]
+limits/opengl/max_lights_per_object=4
+limits/opengl/max_renderable_lights=8
+limits/opengl/max_decals=1
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

@@ -46,11 +46,17 @@ static func render(index):
 
 func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	if "--models-only" in OS.get_cmdline_user_args():
+		quit(models())
+		return
 	preload("landscape.gd").new().bake(self)
 	if "--landscape-only" in OS.get_cmdline_user_args():
 		quit()
 		return
 	masks()
+	if models()!=0:
+		quit(1)
+		return
 	effects()
 	for i in 3:
 		var path=ProjectSettings.globalize_path(OUT+"track%d"%i)
@@ -66,6 +72,28 @@ func _initialize():
 			return
 	print("Baked original surfaces, nine effects and three radio tracks")
 	quit()
+
+func models():
+	for key in ["garage","driver0","driver1","navigator0","navigator1"]:
+		var car=preload("res://car.gd").new()
+		car.construct(key=="garage",key.begins_with("driver"),0 if key.ends_with("0") else 1)
+		var model=Node3D.new()
+		model.name="Model"
+		for child in car.get_children():
+			car.remove_child(child)
+			model.add_child(child)
+		for node in model.find_children("*","",true,false):
+			node.owner=model
+		car.free()
+		var scene=PackedScene.new()
+		var err=scene.pack(model)
+		model.free()
+		if err==OK: err=ResourceSaver.save(scene,OUT+key+".scn",ResourceSaver.FLAG_COMPRESS)
+		if err!=OK:
+			printerr("FAIL packing ",key," ",err)
+			return 1
+	print("Baked garage and both seat models")
+	return 0
 
 func save(resource,name):
 	var result=ResourceSaver.save(resource,OUT+name+".res",ResourceSaver.FLAG_COMPRESS)
