@@ -1,0 +1,178 @@
+s03-base-finaldriver1.log
+driver n=360 ms p50=1.839 p95=2.338 p99=2.839 worst=3.229 max_draws=59 peak_bytes=65327437
+s03-base-finaldriver2.log
+driver n=360 ms p50=1.513 p95=1.968 p99=2.593 worst=2.814 max_draws=59 peak_bytes=65327437
+s03-base-finaldriver3.log
+driver n=360 ms p50=1.626 p95=2.239 p99=2.672 worst=2.879 max_draws=59 peak_bytes=65327437
+s03-base-finalnavigator1.log
+navigator n=360 ms p50=2.099 p95=2.559 p99=3.075 worst=3.266 max_draws=55 peak_bytes=65336355
+s03-base-finalnavigator2.log
+navigator n=360 ms p50=2.06 p95=2.612 p99=2.901 worst=3.507 max_draws=55 peak_bytes=65336355
+s03-base-finalnavigator3.log
+navigator n=360 ms p50=2.084 p95=2.606 p99=2.974 worst=3.263 max_draws=55 peak_bytes=65336355
+s03-client.log
+client failures=0 online=true
+s03-docs-1152x540.log
+garage draws=50.0 memory=67134591
+hover draws=50.0 memory=67134591
+focus draws=51.0 memory=67135499
+pressed draws=51.0 memory=67136303
+settings draws=84.0 memory=68649827
+tilt draws=85.0 memory=68793713
+english draws=84.0 memory=68841945
+records draws=28.0 memory=69906307
+play draws=43.0 memory=69926259
+practice draws=51.0 memory=70099217
+play draws=43.0 memory=70097569
+code draws=52.0 memory=70264371
+filled draws=63.0 memory=70410911
+error draws=29.0 memory=70545611
+connect draws=29.0 memory=70554805
+lobby draws=57.0 memory=70568851
+ready draws=54.0 memory=70569381
+guest draws=40.0 memory=70570133
+recover draws=43.0 memory=70574101
+best draws=27.0 memory=70572257
+place0 draws=68.0 memory=74121984
+place1 draws=68.0 memory=73982072
+place2 draws=68.0 memory=72995944
+place3 draws=68.0 memory=73896164
+place4 draws=68.0 memory=74956424
+place5 draws=68.0 memory=73113704
+transition draws=72.0 memory=74121784
+bridge draws=67.0 memory=74134129
+tunnel draws=66.0 memory=74133169
+rain draws=74.0 memory=74134997
+junction draws=74.0 memory=74136805
+map draws=88.0 memory=74273699
+zoom draws=88.0 memory=74275989
+partner draws=52.0 memory=74272273
+driver0 draws=65.0 memory=74266078
+driver1 draws=65.0 memory=74266078
+driver2 draws=65.0 memory=74266078
+buttons draws=61.0 memory=74404234
+pause draws=62.0 memory=74404682
+reconnect draws=53.0 memory=74673248
+results draws=69.0 memory=75205216
+finish draws=69.0 memory=75213054
+layout checks=1045 failures=0
+s03-docs-1280x720.log
+garage draws=50.0 memory=71763299
+hover draws=50.0 memory=71763299
+focus draws=51.0 memory=71764207
+pressed draws=51.0 memory=71765011
+settings draws=84.0 memory=74735127
+tilt draws=85.0 memory=75012681
+english draws=84.0 memory=75066177
+records draws=28.0 memory=77183699
+play draws=43.0 memory=77205523
+practice draws=51.0 memory=77514085
+play draws=43.0 memory=77512437
+code draws=52.0 memory=77812971
+filled draws=63.0 memory=78485451
+error draws=29.0 memory=78753779
+connect draws=29.0 memory=78764437
+lobby draws=57.0 memory=78779419
+ready draws=54.0 memory=78779949
+guest draws=40.0 memory=78783037
+recover draws=43.0 memory=78787365
+best draws=27.0 memory=78786033
+place0 draws=65.0 memory=82467548
+place1 draws=65.0 memory=82327636
+place2 draws=65.0 memory=81341508
+place3 draws=65.0 memory=82241656
+place4 draws=65.0 memory=83301988
+place5 draws=65.0 memory=81459268
+transition draws=69.0 memory=82467348
+bridge draws=64.0 memory=82479621
+tunnel draws=63.0 memory=82478661
+rain draws=71.0 memory=82480489
+junction draws=71.0 memory=82482297
+map draws=85.0 memory=82751627
+zoom draws=85.0 memory=82753989
+partner draws=49.0 memory=82751033
+driver0 draws=64.0 memory=82745530
+driver1 draws=64.0 memory=82745530
+driver2 draws=64.0 memory=82745530
+buttons draws=60.0 memory=83016410
+pause draws=61.0 memory=83017890
+reconnect draws=52.0 memory=83419940
+results draws=68.0 memory=84479344
+finish draws=68.0 memory=84489630
+layout checks=1045 failures=0
+s03-docs-1560x720.log
+garage draws=50.0 memory=73377347
+hover draws=50.0 memory=73377347
+focus draws=51.0 memory=73378255
+pressed draws=51.0 memory=73379059
+settings draws=84.0 memory=76349031
+tilt draws=85.0 memory=76626081
+english draws=84.0 memory=76679289
+records draws=28.0 memory=80368771
+play draws=43.0 memory=80390379
+practice draws=51.0 memory=80697197
+play draws=43.0 memory=80695549
+code draws=52.0 memory=81389299
+filled draws=63.0 memory=82061779
+error draws=29.0 memory=82330107
+connect draws=29.0 memory=82340765
+lobby draws=57.0 memory=82355747
+ready draws=54.0 memory=82356277
+guest draws=40.0 memory=82358069
+recover draws=43.0 memory=82362397
+best draws=27.0 memory=82361065
+place0 draws=68.0 memory=86044468
+place1 draws=68.0 memory=85904556
+place2 draws=68.0 memory=84918428
+place3 draws=68.0 memory=85818648
+place4 draws=68.0 memory=86878908
+place5 draws=68.0 memory=85036188
+transition draws=72.0 memory=86044268
+bridge draws=67.0 memory=86056613
+tunnel draws=66.0 memory=86055653
+rain draws=74.0 memory=86057481
+junction draws=74.0 memory=86059289
+map draws=88.0 memory=86328619
+zoom draws=88.0 memory=86330981
+partner draws=52.0 memory=86328025
+driver0 draws=65.0 memory=86322158
+driver1 draws=65.0 memory=86322158
+driver2 draws=65.0 memory=86322158
+buttons draws=61.0 memory=86986254
+pause draws=62.0 memory=86987814
+reconnect draws=53.0 memory=87783040
+results draws=69.0 memory=90415116
+finish draws=69.0 memory=90425266
+layout checks=1045 failures=0
+s03-gps.log
+gps checks=6053 failures=0 poses=756
+s03-interface.log
+interface checks=61 failures=0
+s03-rc3-packeddriver1.log
+driver n=360 ms p50=1.708 p95=2.266 p99=2.64 worst=3.275 max_draws=65 peak_bytes=65959165
+s03-rc3-packeddriver2.log
+driver n=360 ms p50=1.629 p95=2.031 p99=2.307 worst=2.906 max_draws=65 peak_bytes=65959165
+s03-rc3-packeddriver3.log
+driver n=360 ms p50=1.69 p95=2.27 p99=2.629 worst=2.815 max_draws=65 peak_bytes=65959165
+s03-rc3-packednavigator1.log
+navigator n=360 ms p50=1.91 p95=2.344 p99=3.223 worst=3.667 max_draws=72 peak_bytes=66004015
+s03-rc3-packednavigator2.log
+navigator n=360 ms p50=1.949 p95=2.433 p99=2.933 worst=3.255 max_draws=72 peak_bytes=66004015
+s03-rc3-packednavigator3.log
+navigator n=360 ms p50=1.985 p95=2.594 p99=2.994 worst=3.394 max_draws=72 peak_bytes=66004015
+s03-sight-1152x540.log
+level=0 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=0 fov=72 protected=26341 errors=0 covered=3484 leaks=0
+level=1 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=1 fov=72 protected=26341 errors=0 covered=3482 leaks=0
+level=2 fov=58 protected=30655 errors=0 covered=5287 leaks=0
+level=2 fov=72 protected=26341 errors=0 covered=3474 leaks=0
+visibility checks=12 failures=0
+s03-sight-1280x720.log
+level=0 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=0 fov=72 protected=35312 errors=0 covered=6191 leaks=0
+level=1 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=1 fov=72 protected=35312 errors=0 covered=6190 leaks=0
+level=2 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=2 fov=72 protected=35312 errors=0 covered=6180 leaks=0
+visibility checks=12 failures=0
