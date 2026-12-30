@@ -6,6 +6,7 @@ var users = {}
 var crypto = Crypto.new()
 var now = 0.0
 var limits = {}
+var behind_proxy=false
 
 func token():
 	return crypto.generate_random_bytes(24).hex_encode()
@@ -32,7 +33,8 @@ func enter(id,ip,m):
 		quota = [now+60,0]
 	quota[1] += 1
 	limits[ip] = quota
-	if quota[1]>24:
+	# Nginx enforces per-address limits before forwarding to loopback.
+	if quota[1]>(512 if behind_proxy else 24):
 		return "limit"
 	var c = m.get("code","")
 	if not c is String:
@@ -164,7 +166,7 @@ func advance(dt):
 		if limits[ip][0]<=now:
 			limits.erase(ip)
 	for r in rooms.values():
-		if r.players.any(func(u):return u.id==0 and u.until<=now) or (r.mode!="run" and now-r.updated>=600):
+		if r.players.any(func(u):return u.id==0 and u.until<=now) or ((r.mode!="run" or paused(r)) and now-r.updated>=600):
 			remove(r)
 		elif r.mode=="run" and not frozen(r) and not paused(r):
 			if now-r.players[r.driver].last>0.35:

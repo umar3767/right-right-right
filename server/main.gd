@@ -9,7 +9,8 @@ var ticks=0
 func _initialize():
 	Engine.max_fps=60
 	var port=int(OS.get_environment("GAME_PORT")) if OS.has_environment("GAME_PORT") else 9080
-	if tcp.listen(port)!=OK:
+	hub.behind_proxy=OS.get_environment("ROAD_PROXY")=="1"
+	if tcp.listen(port,"127.0.0.1" if hub.behind_proxy else "*")!=OK:
 		quit(1)
 	else:
 		print("Listening ",port)
@@ -17,7 +18,8 @@ func _initialize():
 func _physics_process(dt):
 	hub.advance(dt)
 	ticks+=1
-	if tcp.is_connection_available():
+	for slot in 8:
+		if not tcp.is_connection_available(): break
 		var stream=tcp.take_connection()
 		if peers.size()>=512:
 			stream.disconnect_from_host()
@@ -36,7 +38,7 @@ func _physics_process(dt):
 		ws.poll()
 		if ticks%60==0:
 			client.n=0
-		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or (not client.joined and hub.now-client.start>8) or hub.now-client.last>10:
+		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or (not client.joined and hub.now-client.start>8) or hub.now-client.last>10 or (client.closing and hub.now-client.closing>1):
 			hub.drop(id)
 			peers.erase(id)
 			continue
@@ -50,10 +52,12 @@ func _physics_process(dt):
 			var data=ws.get_packet()
 			client.n+=1
 			if client.n>48 or data.size()>768 or not ws.was_string_packet():
+				client.closing=hub.now
 				ws.close(1008)
 				break
 			var parser=JSON.new()
 			if parser.parse(data.get_string_from_utf8())!=OK or not parser.data is Dictionary:
+				client.closing=hub.now
 				ws.close(1008)
 				break
 			var m=parser.data
@@ -74,6 +78,7 @@ func _physics_process(dt):
 		if client.joined and ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			if not hub.users.has(id):
 				ws.send_text('{"error":"closed"}')
+				client.closing=hub.now+0.35
 				ws.close()
 			elif ticks%3==0 and ws.get_current_outbound_buffered_amount()<4096:
 				ws.send_text(JSON.stringify(hub.snapshot(id)))

@@ -1,6 +1,8 @@
 # Refinement progress — 0.3.0
 - Branch: refinement/0.3.0. Baseline 99c1c63b5526297dc4080a00615d6eb0eda88a6a. Main and production RC1 unchanged.
-- Current stage: 04 READY. Stages 01–03 ACCEPTED by owner after personal testing. Final candidate acceptance and production release remain gated. A resume is not approval.
+- Current stage: 04 IN PROGRESS. Stages 01–03 ACCEPTED by owner. Final acceptance and production remain gated.
+- Isolated Railway trial project right-right-right-rc4, environment candidate, service road-rc4. Protocol 4, public wss://road-rc4-candidate.up.railway.app/ reserved. Deploy server checkpoint, verify public play, complete Intel warmup and release checks. No changes to RC1.
+- Baseline Intel UHD 31.0.101.4146 cold first drive 8003 ms, draw 7994 ms, warm 66/79 ms. ANGLE slower, keep native GL. New final regressions 12 failures before, 42/42 after. Local two-client recovery and rematch passed.
 - [Stage 01 report](docs/screens/refinement/stage01/README.md) · v0.3.0-rc1 · d9841510997f0fc2876bbabc510c9fb72f28f62f.
 - [Stage 02 report, renders, logs and owner checks](docs/screens/refinement/stage02/README.md) · [v0.3.0-rc2 APK](https://github.com/umar3767/right-right-right/releases/download/v0.3.0-rc2/RightRightRight.apk) · source and tag 449b00a990908d3bc49f6d3491f10ccdc42bfef0 · [CI 52562228419](https://github.com/umar3767/right-right-right/actions/runs/52562228419) build and publish passed.
 - Downloaded APK SHA-256 73edc98cdbe2798018bce7735587413f66cbdf9fc82657e379929f5e32a3b62d matches SHA256SUMS. Verified signature v2/v3, CI certificate, games.rrr.right.preview02 code 4, ARM64, API 24/36, INTERNET and VIBRATE. Local APK and tested Windows EXE in build/v0.3.0-rc2/.

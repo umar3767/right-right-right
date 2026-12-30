@@ -20,6 +20,7 @@ check gps --script ../tests/gps.gd
 check glass --script ../tests/glass.gd
 check shutdown --script ../tests/shutdown.gd
 check client --script ../tests/client.gd
+check final --script ../tests/final.gd
 check long --script ../tests/long.gd
 # A script can stop before quit() and still leave a successful process exit.
 grep -Eq '^core checks=[1-9][0-9]* failures=0$' build/core.log
@@ -32,6 +33,7 @@ grep -Eq '^gps checks=[1-9][0-9]* failures=0 poses=[1-9][0-9]*$' build/gps.log
 grep -Eq '^glass checks=[1-9][0-9]* failures=0$' build/glass.log
 grep -Fx 'menu exit with radio' build/shutdown.log
 grep -Fx 'client failures=0 online=false' build/client.log
+grep -Eq '^final checks=[1-9][0-9]* failures=0$' build/final.log
 grep -Eq '^long trip metres=[0-9]+ ticks=72000 peak_chunks=[1-7] ' build/long.log
 godot --headless --path game --script ../server/main.gd > build/server.log 2>&1 &
 pid=$!

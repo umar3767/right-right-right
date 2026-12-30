@@ -57,6 +57,8 @@ func atmosphere(a,haze,wet,light):
 
 func stream(s,immediate=false):
 	var index=floori(s/48)
+	if index*48==origin and building==null and chunks.size()==reach+3:
+		return
 	origin=index*48
 	for k in chunks.keys():
 		if k<index-2 or k>index+reach:
@@ -75,7 +77,9 @@ func stream(s,immediate=false):
 				chunks[i]=install(make_chunk(i))
 			elif building==null:
 				building=i
-				worker.start(make_chunk.bind(i))
+				if worker.start(make_chunk.bind(i))!=OK:
+					building=null
+					chunks[i]=install(make_chunk(i))
 		if chunks.has(i):
 			chunks[i].position.z=origin-i*48
 
@@ -90,6 +94,21 @@ func install(batch):
 func _exit_tree():
 	if worker.is_started():
 		worker.wait_to_finish()
+
+func trim(memory):
+	# detail is read by the builder. Finish its job before changing the LOD.
+	if worker.is_started():
+		worker.wait_to_finish()
+		building=null
+	reach=4
+	detail=0
+	if memory:
+		for k in chunks.keys():
+			if k*48>origin+reach*48:
+				chunks[k].queue_free()
+				chunks.erase(k)
+		for node in spare: node.queue_free()
+		spare.clear()
 
 func point(i,t,offset,elevation,branch=false):
 	var s=i*48+t

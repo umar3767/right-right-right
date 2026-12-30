@@ -75,8 +75,11 @@ func _ready():
 	get_tree().auto_accept_quit=false
 	var path="user://road.cfg"
 	if OS.has_feature("windows") and not FileAccess.file_exists(path):
-		var legacy=OS.get_user_data_dir().get_base_dir().path_join("RightRightRight-Stage02/road.cfg")
-		if FileAccess.file_exists(legacy): path=legacy
+		for version in ["03","02"]:
+			var legacy=OS.get_user_data_dir().get_base_dir().path_join("RightRightRight-Stage%s/road.cfg"%version)
+			if FileAccess.file_exists(legacy):
+				path=legacy
+				break
 	var cfg=ConfigFile.new()
 	if FileAccess.file_exists(path) and cfg.load(path)!=OK:
 		cfg=ConfigFile.new()
@@ -99,6 +102,7 @@ func _ready():
 	ui.app=self
 	add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.resized.connect(ui.reset)
 	options()
 	home()
 
@@ -116,7 +120,7 @@ func graphics():
 	if pref.automatic:
 		pref.quality=1
 		pref.scale=1
-	Engine.max_fps=60 if pref.automatic else pref.fps
+	Engine.max_fps=(30 if OS.has_feature("mobile") else 60) if pref.automatic else pref.fps
 	get_viewport().scaling_3d_scale=[0.6,0.8,1.0][pref.scale]
 	sun.shadow_enabled=pref.quality==2
 	sun.directional_shadow_max_distance=42
@@ -133,6 +137,9 @@ func clear_stage():
 	if stage:
 		remove_child(stage)
 		stage.queue_free()
+	world=null
+	audio=null
+	lights=null
 	stage=Node3D.new()
 	add_child(stage)
 	car=Car.new()
@@ -196,7 +203,7 @@ func ride(k):
 	a=sim.state
 	world=World.new()
 	stage.add_child(world)
-	world.setup(sim.road,pref.quality)
+	world.setup(sim.road,0 if fallback and pref.automatic else pref.quality)
 	car.build(false,driver,d,pref.quality)
 	head=Vector3.ZERO
 	last_impact=0
@@ -214,6 +221,7 @@ func ride(k):
 	stage.add_child(audio)
 	camera.near=0.035
 	camera.fov=66
+	update_camera(0.0)
 	env.fog_density=[0.015,0.012,0.009][pref.quality]
 	env.ambient_light_energy=0.83
 
@@ -239,6 +247,8 @@ func _notification(what):
 		return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		shutdown()
+	elif what==NOTIFICATION_OS_MEMORY_WARNING:
+		reduce_load(true)
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		focused=false
 		AudioServer.set_bus_mute(0,true)
@@ -412,15 +422,24 @@ func _process(dt):
 		camera.fov=rad_to_deg(2*atan(0.704/minf(2.12,aspect)))
 		camera.position=Vector3(3.62+0.24*sin(phase),1.76+0.09*cos(phase),-4.77)
 		camera.look_at(Vector3(0.99,0.84,0.81))
-	if (pref.automatic or pref.fps==60) and page=="run" and not fallback and focused and not waiting and not paused:
-		slow=maxf(0,slow+(minf(dt,0.1) if dt>0.022 else -dt*1.5))
+	if (pref.automatic or pref.fps==60) and page=="run" and not fallback and focused and not waiting and not paused and not partner_pause:
+		var threshold=0.041 if Engine.max_fps==30 else 0.022
+		slow=maxf(0,slow+(minf(dt,0.1) if dt>threshold else -dt*1.5))
 		if slow>4:
-			fallback=true
-			if pref.automatic: world.detail=0
-			get_viewport().scaling_3d_scale=0.6
-			sun.shadow_enabled=false
-			Engine.max_fps=30
+			reduce_load()
 	ui.refresh()
+
+func reduce_load(memory=false):
+	fallback=true
+	if world and (pref.automatic or memory):
+		world.trim(memory)
+	if memory:
+		ui.metrics.clear()
+		ui.gps.samples.clear()
+		ui.gps.band=null
+	get_viewport().scaling_3d_scale=0.6
+	sun.shadow_enabled=false
+	Engine.max_fps=30
 
 func update_camera(dt):
 	if last_impact!=a.impact:

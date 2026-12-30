@@ -1,5 +1,5 @@
 extends RefCounted
-const URL="ws://127.0.0.1:9080/"
+const URL="wss://road-rc4-candidate.up.railway.app/"
 var ws
 var session=""
 var token=""
@@ -11,7 +11,7 @@ var retry=0.0
 var lost=0.0
 var ping=0.0
 var sent=false
-var endpoint=URL
+var endpoint="ws://127.0.0.1:9080/" if OS.has_feature("editor") and not "--public" in OS.get_cmdline_user_args() else URL
 var retry_pending=false
 
 func start(op,c):
@@ -25,11 +25,15 @@ func connect_now():
 	sent=false
 	last=0
 	ws=WebSocketPeer.new()
+	ws.inbound_buffer_size=32768
+	ws.max_queued_packets=32
 	ws.heartbeat_interval=3
 	ws.connect_to_url(endpoint)
 
 func send(op,data={}):
 	if session.is_empty() or ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:
+		return
+	if op=="drive" and ws.get_current_outbound_buffered_amount()>1024:
 		return
 	seq+=1
 	var m={session=session,seq=seq,op=op}
@@ -53,19 +57,26 @@ func poll(dt):
 		ping=0
 	var result={}
 	while ws.get_available_packet_count():
-		var m=JSON.parse_string(ws.get_packet().get_string_from_utf8())
+		var data=ws.get_packet()
+		if data.size()>4096 or not ws.was_string_packet():
+			return {error="bad"}
+		var m=JSON.parse_string(data.get_string_from_utf8())
 		if not m is Dictionary:
 			return {error="bad"}
 		last=0
 		if m.has("session"):
-			if not m.session is String or not m.get("token") is String or not valid_code(m.get("code")):
+			if not session.is_empty() or not valid_key(m.session) or not valid_key(m.get("token")) or not valid_code(m.get("code")):
 				return {error="bad"}
+			if auth.op!="create" and m.code!=code: return {error="bad"}
 			session=m.session
 			token=m.token
 			code=m.code
 			lost=0
 			retry=0
-		elif m.get("error") is String or valid_snapshot(m):
+		elif m.get("error") is String:
+			result={error=m.error}
+			break
+		elif not session.is_empty() and valid_snapshot(m):
 			result=m
 		else:
 			return {error="bad"}
@@ -82,18 +93,22 @@ func poll(dt):
 	if ws.get_ready_state()==WebSocketPeer.STATE_OPEN and not sent:
 		ws.send_text(JSON.stringify(auth))
 		sent=true
-	if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or last>5 or lost>0:
+	var timeout=12 if token.is_empty() and endpoint.begins_with("wss://") else 5
+	if closed or last>timeout or lost>0:
 		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and ws.get_close_code() in [1000,1008,4001]:
 			return {error="closed"}
 		if token.is_empty() or lost>30:
 			return {error="network"}
 		lost+=dt
 		retry-=dt
-		if retry<=0 and (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or last>5):
+		if retry<=0 and (closed or last>timeout):
 			auth={op="resume",code=code,token=token,ver=preload("res://road.gd").VERSION}
 			connect_now()
 			retry=1.25
 	return result
+
+func valid_key(value):
+	return value is String and value.length()==48 and value.is_valid_hex_number(false) and value[0] not in ["+","-"]
 
 func valid_code(value):
 	return value is String and value.length()==6 and value.is_valid_int() and value[0] not in ["+","-"]
@@ -124,6 +139,11 @@ func valid_snapshot(m):
 		if typeof(m.state.get(k)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(m.state[k]):
 			return false
 	var a=m.state
+	if not valid_index(a.get("b"),5) or not valid_index(a.get("d"),2) or a.b!=m.b or a.d!=m.d:
+		return false
+	# Tests can advance several seconds per step. Production ticks at 60 Hz.
+	if a.dist>a.tick+1 or a.time>3*a.tick+1 or a.top>123 or absf(a.slip)>PI or a.throttle<0 or a.throttle>1:
+		return false
 	if not valid_index(a.seed,2147483647) or not valid_index(a.tick,9007199254740991) or not valid_index(a.impact,2147483647):
 		return false
 	if a.over!=(m.mode=="end") or m.eligible!=a.over or a.reason not in ["","damage","crash","roll"]:

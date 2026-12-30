@@ -20,6 +20,11 @@ var before_drag={}
 var instruments=[]
 
 func reset():
+	# A resize or focus loss can replace the touch-up on Android.
+	for key in before_drag:
+		app.pref[key]=before_drag[key]
+	if before_drag:
+		AudioServer.set_bus_volume_linear(0,app.pref.volume*0.21)
 	instruments.clear()
 	fingers.clear()
 	pointer.clear()
@@ -34,6 +39,7 @@ func reset():
 	pan=Vector2.ZERO
 	big=false
 	zoom=1
+	queue_redraw()
 
 # CanvasItem retains its commands between changes. The navigator still
 # follows the interpolated pose on every frame.
@@ -348,6 +354,7 @@ func map_view():
 	if big:
 		var start=safe.position+Vector2(safe.size.x*0.415,100)
 		box=Rect2(start,safe.end-start-Vector2(111,44))
+	if not box.is_finite() or box.size.x<48 or box.size.y<48: return
 	pan=gps.configure(box,app.a,app.d,zoom,pan)
 	gps.render(self,app.sim.road,big)
 	if focus_op=="map":
