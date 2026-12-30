@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${JAVA_HOME:?}" "${ANDROID_HOME:?}"
-test "$(cat RELEASE_VERSION)" = v0.3.0-rc2
+test "$(cat RELEASE_VERSION)" = v0.3.0-rc3
 root="$HOME/.local/share/godot/export_templates/4.8.stable"
 config="$HOME/.config/godot"
 mkdir -p "$root" "$config" build
@@ -31,6 +31,6 @@ aapt dump badging "$apk" > build/manifest.txt
 grep -Fx "native-code: 'arm64-v8a'" build/manifest.txt
 grep -Fx "sdkVersion:'24'" build/manifest.txt
 grep -Fx "targetSdkVersion:'36'" build/manifest.txt
-grep -F "package: name='games.rrr.right.preview02' versionCode='4' versionName='0.3.0-rc2'" build/manifest.txt
+grep -F "package: name='games.rrr.right.preview03' versionCode='5' versionName='0.3.0-rc3'" build/manifest.txt
 diff -u <(printf "uses-permission: name='android.permission.%s'\n" INTERNET VIBRATE) <(grep '^uses-permission:' build/manifest.txt | LC_ALL=C sort)
 (cd build && sha256sum RightRightRight.apk > SHA256SUMS)

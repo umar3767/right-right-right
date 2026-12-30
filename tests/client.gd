@@ -163,10 +163,12 @@ func run():
 		if not await wait_for(func():return not app.partner_pause,"remote resume"): return
 		app.ui.fingers[1]="gas"
 		if not await wait_for(func():return other.a.dist>1,"remote motion"): return
+		compare_gps(app,other)
 		other.link.ws.close(4002,"test disconnect")
 		if not await wait_for(func():return app.waiting,"freeze"): return
 		if not await wait_for(func():return not app.waiting and not other.waiting and other.link.lost==0,"reconnect"): return
 		check(not other.driver and other.a.dist>0 and app.car.muddy and not other.car.muddy,"resume state and glass")
+		compare_gps(app,other)
 		# Simulate an unresponsive old connection while keeping the original
 		# socket open until the first resume request reaches the server.
 		var stale=other.link.ws
@@ -191,3 +193,16 @@ func run():
 		await process_frame
 	print("client failures=",failed," online=","--online" in OS.get_cmdline_user_args())
 	quit(int(failed>0))
+
+func compare_gps(driver,nav):
+	var g=nav.ui.gps
+	g.configure(Rect2(30,30,540,300),nav.a,nav.d,1,Vector2.ZERO)
+	g.paths(nav.sim.road)
+	var t=floori(nav.a.s/2)*2
+	for i in range(t,t+120,2):
+		var row=g.samples[i]
+		for branch in [false,true]:
+			var from_driver=driver.sim.road.center(i,branch)
+			var from_map=row.x+(row.y if branch else 0)
+			check(g.project(from_driver,i).distance_to(g.project(from_map,i))<0.001,"peer route")
+	check(not driver.ui.big and nav.a.seed==driver.a.seed and g.project(nav.a.x,nav.a.s)==g.anchor,"peer pose")

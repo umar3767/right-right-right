@@ -15,6 +15,8 @@ check vehicle --script ../tests/vehicle.gd
 check landscape --script ../tests/landscape.gd
 check rails --script ../tests/rails.gd
 check extended --script ../tests/extended.gd
+check interface --script ../tests/interface.gd
+check gps --script ../tests/gps.gd
 check glass --script ../tests/glass.gd
 check shutdown --script ../tests/shutdown.gd
 check client --script ../tests/client.gd
@@ -25,6 +27,8 @@ grep -Eq '^vehicle checks=[1-9][0-9]* failures=0$' build/vehicle.log
 grep -Eq '^landscape checks=[1-9][0-9]* failures=0$' build/landscape.log
 grep -Eq '^rails checks=[1-9][0-9]* failures=0$' build/rails.log
 grep -Eq '^extended checks=[1-9][0-9]* failures=0$' build/extended.log
+grep -Eq '^interface checks=[1-9][0-9]* failures=0$' build/interface.log
+grep -Eq '^gps checks=[1-9][0-9]* failures=0 poses=[1-9][0-9]*$' build/gps.log
 grep -Eq '^glass checks=[1-9][0-9]* failures=0$' build/glass.log
 grep -Fx 'menu exit with radio' build/shutdown.log
 grep -Fx 'client failures=0 online=false' build/client.log

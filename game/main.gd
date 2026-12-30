@@ -31,7 +31,8 @@ var focused=true
 var elapsed=0.0
 var packet=0.0
 var saved=ConfigFile.new()
-var pref={lang=0,mode=0,zero=0.0,gain=2,dead=1,size=1,opacity=2,quality=1,shake=1,fps=30,volume=3,scale=1,haptic=false,reduced=false,music=2,station=0,effects=3}
+const DEFAULTS={automatic=true,lang=0,mode=0,zero=0.0,gain=2,dead=1,size=1,opacity=2,quality=1,shake=1,fps=30,volume=3,scale=1,haptic=false,reduced=false,music=2,station=0,effects=3}
+var pref=DEFAULTS.duplicate()
 var best=0
 var trial=false
 var partner_pause=false
@@ -46,9 +47,9 @@ var last_impact=0
 var kick=0.0
 var closing=false
 
-func _ready():
-	get_tree().auto_accept_quit=false
-	saved.load("user://road.cfg")
+func restore(config:ConfigFile):
+	pref=DEFAULTS.duplicate()
+	saved=config
 	var limits={lang=1,mode=2,gain=4,dead=3,size=2,opacity=3,quality=2,shake=2,scale=2,volume=4,music=4,station=2,effects=4}
 	for k in pref:
 		var value=saved.get_value("options",k,pref[k])
@@ -61,10 +62,25 @@ func _ready():
 		if k=="zero" and (not is_finite(value) or absf(value)>1):
 			continue
 		pref[k]=value
-	if saved.get_value("options","tilt",false) and not saved.has_section_key("options","mode"):
+	if saved.has_section_key("options","quality") and not saved.has_section_key("options","automatic"):
+		var old=saved.get_value("options","quality")
+		pref.automatic=not (old is int and old in [0,1,2])
+	var tilt=saved.get_value("options","tilt",false)
+	if tilt is bool and tilt and not saved.has_section_key("options","mode"):
 		pref.mode=1
 	var record=saved.get_value("records","best",0)
 	best=maxi(0,record) if record is int else 0
+
+func _ready():
+	get_tree().auto_accept_quit=false
+	var path="user://road.cfg"
+	if OS.has_feature("windows") and not FileAccess.file_exists(path):
+		var legacy=OS.get_user_data_dir().get_base_dir().path_join("RightRightRight-Stage02/road.cfg")
+		if FileAccess.file_exists(legacy): path=legacy
+	var cfg=ConfigFile.new()
+	if FileAccess.file_exists(path) and cfg.load(path)!=OK:
+		cfg=ConfigFile.new()
+	restore(cfg)
 	add_child(radio)
 	add_child(camera)
 	camera.near=0.035
@@ -94,14 +110,20 @@ func _exit_tree():
 		link.ws.poll()
 		link.ws.close()
 
-func options():
+func graphics():
 	fallback=false
 	slow=0
-	Engine.max_fps=pref.fps
-	AudioServer.set_bus_volume_linear(0,pref.volume*0.21)
+	if pref.automatic:
+		pref.quality=1
+		pref.scale=1
+	Engine.max_fps=60 if pref.automatic else pref.fps
 	get_viewport().scaling_3d_scale=[0.6,0.8,1.0][pref.scale]
 	sun.shadow_enabled=pref.quality==2
 	sun.directional_shadow_max_distance=42
+
+func options():
+	if not stage: graphics()
+	AudioServer.set_bus_volume_linear(0,pref.volume*0.21)
 	for k in pref:
 		saved.set_value("options",k,pref[k])
 	saved.set_value("records","best",best)
@@ -135,21 +157,28 @@ func home():
 	page="home"
 	clear_stage()
 	car.garage_set()
+	camera.near=0.18
 	camera.fov=43
 	env.ambient_light_color=Color("fff1df")
 	env.background_color=Color("343239")
-	env.ambient_light_energy=0.54
-	env.fog_density=0.028
-	env.fog_light_color=Color("796651")
+	env.ambient_light_energy=0.43
+	env.fog_density=0.017
+	env.fog_light_color=Color("534435")
 	sun.light_color=Color.WHITE
 	sun.light_energy=0.46
 	for i in [-1,1]:
 		var lamp=OmniLight3D.new()
 		lamp.position=Vector3(i*1.6,3.1,-1.2)
 		lamp.light_color=Color("ffcc85") if i==-1 else Color("a4d5eb")
-		lamp.light_energy=2.6
+		lamp.light_energy=3.2
 		lamp.omni_range=6
 		stage.add_child(lamp)
+	var rim=OmniLight3D.new()
+	rim.position=Vector3(-1.3,2.54,2.32)
+	rim.light_color=Color("ffb862")
+	rim.light_energy=3.27
+	rim.omni_range=5.1
+	stage.add_child(rim)
 
 func join(op):
 	if link:
@@ -183,6 +212,7 @@ func ride(k):
 	car.add_child(lights)
 	audio=Sound.new()
 	stage.add_child(audio)
+	camera.near=0.035
 	camera.fov=66
 	env.fog_density=[0.015,0.012,0.009][pref.quality]
 	env.ambient_light_energy=0.83
@@ -226,6 +256,7 @@ func _notification(what):
 
 func back():
 	if page=="run":
+		if waiting or (partner_pause and not paused): return
 		if ui.big:
 			ui.action("mapclose")
 			return
@@ -288,17 +319,17 @@ func network(dt):
 		return
 	if m.is_empty():
 		if link.lost>0:
-			ui.reset()
+			if not waiting: ui.reset()
 			waiting=true
 		return
 	if page=="run" and m.mode=="run" and m.state.tick<a.tick:
 		return
+	var recovering=waiting
+	var was_blocked=waiting or partner_pause
 	snap=m
 	waiting=m.wait
 	partner_pause=m.paused.size()==2 and m.paused[1-int(m.slot)]
-	if partner_pause:
-		ui.reset()
-	if waiting:
+	if was_blocked!=(waiting or partner_pause):
 		ui.reset()
 	b=int(m.b)
 	d=int(m.d)
@@ -312,6 +343,10 @@ func network(dt):
 			a=m.state.duplicate()
 			waiting=m.wait
 			partner_pause=m.paused[1-int(m.slot)]
+		if recovering and not waiting:
+			a=m.state.duplicate()
+			head=Vector3.ZERO
+			last_impact=a.impact
 		if m.paused[int(m.slot)]!=paused and not m.wait and elapsed>=pause_retry:
 			sync_pause()
 		warning=m.warn
@@ -373,16 +408,19 @@ func _process(dt):
 			audio.mix(a,r,0 if paused or partner_pause or waiting else pref.effects*0.25)
 	else:
 		var phase=0.0 if pref.reduced else elapsed*0.24
-		camera.position=Vector3(3.62+0.32*sin(phase),1.77+0.12*cos(phase),-4.69)
+		var aspect=size.x/maxf(size.y,1)
+		camera.fov=rad_to_deg(2*atan(0.704/minf(2.12,aspect)))
+		camera.position=Vector3(3.62+0.24*sin(phase),1.76+0.09*cos(phase),-4.77)
 		camera.look_at(Vector3(0.99,0.84,0.81))
-	if pref.fps==60 and page=="run" and not fallback and focused and not waiting and not paused:
-		slow=maxf(0,slow+(dt if dt>0.022 else -dt*1.5))
+	if (pref.automatic or pref.fps==60) and page=="run" and not fallback and focused and not waiting and not paused:
+		slow=maxf(0,slow+(minf(dt,0.1) if dt>0.022 else -dt*1.5))
 		if slow>4:
 			fallback=true
+			if pref.automatic: world.detail=0
 			get_viewport().scaling_3d_scale=0.6
 			sun.shadow_enabled=false
 			Engine.max_fps=30
-	ui.queue_redraw()
+	ui.refresh()
 
 func update_camera(dt):
 	if last_impact!=a.impact:

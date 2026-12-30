@@ -40,13 +40,13 @@ if ($LASTEXITCODE) { throw "Signature failed" }
 $info = & aapt.exe dump badging $apk
 $info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
 if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
-if (!($info -like "package: name='games.rrr.right.preview02' versionCode='4' versionName='0.3.0-rc2'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
+if (!($info -like "package: name='games.rrr.right.preview03' versionCode='5' versionName='0.3.0-rc3'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
 $actual = $info | Where-Object { $_ -match "^uses-permission:" } | Sort-Object
 if (Compare-Object @("uses-permission: name='android.permission.INTERNET'", "uses-permission: name='android.permission.VIBRATE'") $actual) { throw "Permission mismatch" }
 $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  RightRightRight.apk" | Set-Content build/SHA256SUMS -Encoding ascii
 Write-Output $hash
-$desktop = "$PWD/build/RightRightRight-02.exe"
+$desktop = "$PWD/build/RightRightRight-03.exe"
 foreach ($name in "windows_release_x86_64.exe","windows_release_x86_64_console.exe") {
     if (!(Test-Path "$target/$name")) { Copy-Item "$templates/$name" $target }
 }
