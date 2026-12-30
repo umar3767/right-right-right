@@ -1,0 +1,23 @@
+2026-12-30T12:11:56.4299815Z Summary: 0 errors, 0 warnings in 38 files checked
+2026-12-30T12:12:03.8585739Z core checks=75623 failures=0
+2026-12-30T12:12:04.0657394Z vehicle checks=43 failures=0
+2026-12-30T12:12:08.6268867Z landscape checks=175117 failures=0
+2026-12-30T12:12:09.7509349Z rails checks=28 failures=0
+2026-12-30T12:12:25.7410691Z extended checks=191530 failures=0
+2026-12-30T12:12:26.1958137Z interface checks=61 failures=0
+2026-12-30T12:12:26.8491108Z gps checks=6053 failures=0 poses=756
+2026-12-30T12:12:27.8533531Z glass checks=2365 failures=0
+2026-12-30T12:12:29.4882518Z client failures=0 online=false
+2026-12-30T12:12:29.9731730Z final checks=42 failures=0
+2026-12-30T12:12:38.5452372Z long trip metres=12021 ticks=72000 peak_chunks=7 memory_delta=3704100
+2026-12-30T12:12:38.6245224Z client failures=0 online=false
+2026-12-30T12:12:42.2299599Z PASS separate clients, command delay ms 85 jitter false role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+2026-12-30T12:12:45.4238760Z PASS separate clients, command delay ms 50 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+2026-12-30T12:12:49.2762076Z PASS separate clients, command delay ms 150 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+2026-12-30T12:12:54.3146195Z PASS separate clients, command delay ms 300 jitter true role isolation, third denied, warnings, pause, motion, disconnect, freeze, resume, cleanup
+2026-12-30T12:12:57.0598931Z PASS local malformed, binary, oversized, version, code, rate
+2026-12-30T12:13:27.7667630Z PASS room expired and old token rejected, observed ms 30001
+2026-12-30T12:13:31.6193072Z client failures=0 online=true
+2026-12-30T12:13:31.6935990Z client failures=0 online=true
+2026-12-30T12:13:50.8107617Z Signer #1 certificate SHA-256 digest: f777fdd46400645eabd7ed84b0dc3959cd6d9ae5352011709b36e49280d87332
+2026-12-30T12:13:50.8115426Z Signer #1 public key SHA-256 digest: 4ee4f230011f5dafc4c1df2532f104a7eafd87003a28466e3813ea6ace5a79c0

@@ -1,0 +1,125 @@
+﻿--- BEFORE-uhd1.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+engine ms=3165.826
+garage built ms=3524.519
+navigator seed=7481 setup_ms=150.738
+navigator first frame ms=3694.992
+spike navigator tick=8 ms=8003.193 draw_ms=7994.353 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=83.438
+spike driver tick=1 ms=2346.134 draw_ms=2340.915 chunks=3->4 chunk_change=false
+driver first frame ms=14128.859
+elapsed_ms=12270 total_m=4.86642725564916 frames=104 chunks=7 draws=66 primitives=50651 spikes=2 resolution=(1152, 540) p50/p95/p99/max wall=16.664/17.054/2346.134/8003.193 viewport_cpu=0.734/1.040/7993.219/7993.219 viewport_gpu=1.202/1.781/1.995/1.995
+--- BEFORE-uhd2.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+engine ms=860.735
+garage built ms=1097.278
+navigator seed=7481 setup_ms=98.954
+navigator first frame ms=1208.153
+spike navigator tick=8 ms=65.961 draw_ms=60.754 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=80.163
+driver first frame ms=5301.135
+elapsed_ms=8204 total_m=53.8485555412134 frames=481 chunks=7 draws=66 primitives=50651 spikes=1 resolution=(1152, 540) p50/p95/p99/max wall=16.665/16.871/17.033/65.961 viewport_cpu=0.682/1.498/2.083/60.059 viewport_gpu=1.234/1.720/2.166/2.651
+--- BEFORE-uhd3.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+engine ms=912.737
+garage built ms=1155.887
+navigator seed=7481 setup_ms=119.729
+navigator first frame ms=1305.933
+spike navigator tick=8 ms=78.775 draw_ms=70.725 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=84.685
+driver first frame ms=5399.163
+elapsed_ms=8243 total_m=53.6804585039734 frames=480 chunks=7 draws=66 primitives=50651 spikes=1 resolution=(1152, 540) p50/p95/p99/max wall=16.666/16.784/16.979/78.775 viewport_cpu=0.687/1.192/1.816/69.902 viewport_gpu=1.232/1.672/1.940/2.123
+--- ANGLE-uhd1.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: d39da9a2abc4) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11-31.0.101.4146)
+
+engine ms=3241.179
+garage built ms=3478.664
+navigator seed=7481 setup_ms=102.28
+navigator first frame ms=3593.513
+spike navigator tick=8 ms=16752.779 draw_ms=16746.303 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=91.075
+spike driver tick=1 ms=3525.803 draw_ms=3517.707 chunks=3->4 chunk_change=false
+driver first frame ms=23964.76
+elapsed_ms=20969 total_m=0.49711738955934 frames=33 chunks=7 draws=66 primitives=50651 spikes=2 resolution=(1152, 540) p50/p95/p99/max wall=16.666/3525.803/16752.779/16752.779 viewport_cpu=1.781/3510.717/16739.436/16739.436 viewport_gpu=399931.938/399931.938/399931.938/399931.938
+--- ANGLE-uhd2.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: d39da9a2abc4) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11-31.0.101.4146)
+
+engine ms=507.431
+garage built ms=756.287
+navigator seed=7481 setup_ms=121.912
+navigator first frame ms=893.903
+spike navigator tick=8 ms=76.557 draw_ms=67.814 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=89.277
+driver first frame ms=4997.743
+elapsed_ms=8224 total_m=53.3464138523755 frames=479 chunks=7 draws=66 primitives=50651 spikes=1 resolution=(1152, 540) p50/p95/p99/max wall=16.667/16.801/16.960/76.557 viewport_cpu=1.789/2.850/3.953/62.428 viewport_gpu=399931.938/399931.938/399931.938/399931.938
+--- ANGLE-uhd3.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: d39da9a2abc4) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11-31.0.101.4146)
+
+engine ms=509.003
+garage built ms=772.361
+navigator seed=7481 setup_ms=119.359
+navigator first frame ms=904.223
+spike navigator tick=8 ms=70.32 draw_ms=64.525 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=85.54
+driver first frame ms=5015.588
+elapsed_ms=8226 total_m=53.5133460496625 frames=480 chunks=7 draws=66 primitives=50651 spikes=1 resolution=(1152, 540) p50/p95/p99/max wall=16.666/16.757/17.041/70.320 viewport_cpu=1.623/2.606/3.341/61.914 viewport_gpu=399931.938/399931.938/399931.938/399931.938
+--- SMALL-uhd1.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+engine ms=2136.039
+garage built ms=2375.601
+navigator seed=7481 setup_ms=114.93
+navigator first frame ms=2505.277
+spike navigator tick=8 ms=6285.533 draw_ms=6279.602 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=84.874
+spike driver tick=1 ms=2173.441 draw_ms=2165.649 chunks=3->4 chunk_change=false
+driver first frame ms=11052.62
+elapsed_ms=10510 total_m=5.85390757234891 frames=114 chunks=7 draws=66 primitives=50651 spikes=2 resolution=(1152, 540) p50/p95/p99/max wall=16.666/16.949/2173.441/6285.533 viewport_cpu=0.767/1.248/2164.912/6278.660 viewport_gpu=1.224/1.789/2.004/2.034
+--- CHECK-uhd1.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+0.3.0-rc4 Intel(R) UHD Graphics
+scene ready ms=2314.178
+warmup complete ms=7547.845
+navigator seed=7481 setup_ms=36.002
+navigator first frame ms=7599.626
+spike navigator tick=12 ms=60.746 draw_ms=49.715 chunks=3->4 chunk_change=false
+driver seed=503 setup_ms=44.902
+spike driver tick=1 ms=235.957 draw_ms=228.75 chunks=3->4 chunk_change=false
+driver first frame ms=11874.854
+elapsed_ms=8092 total_m=52.0147772106405 frames=467 chunks=7 draws=66 primitives=50651 spikes=2 resolution=(1152, 540) p50/p95/p99/max wall=16.665/16.757/16.891/235.957 viewport_cpu=0.658/0.917/49.394/744.447 viewport_gpu=1.225/1.683/2.005/2.134
+--- CHECK-uhd2.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+0.3.0-rc4 Intel(R) UHD Graphics
+scene ready ms=1155.895
+warmup complete ms=1520.611
+navigator seed=7481 setup_ms=30.331
+navigator first frame ms=1559.911
+driver seed=503 setup_ms=46.215
+driver first frame ms=5614.736
+elapsed_ms=8093 total_m=53.6804585039734 frames=484 chunks=7 draws=66 primitives=50651 spikes=0 resolution=(1152, 540) p50/p95/p99/max wall=16.666/16.751/16.787/16.858 viewport_cpu=0.651/0.984/2.199/8.142 viewport_gpu=1.208/1.803/2.030/2.213
+--- CHECK-uhd3.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 31.0.101.4146 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+0.3.0-rc4 Intel(R) UHD Graphics
+scene ready ms=1171.873
+warmup complete ms=1501.674
+navigator seed=7481 setup_ms=30.602
+navigator first frame ms=1539.288
+driver seed=503 setup_ms=40.72
+driver first frame ms=5585.48
+elapsed_ms=8084 total_m=53.5135263066864 frames=484 chunks=7 draws=66 primitives=50651 spikes=0 resolution=(1152, 540) p50/p95/p99/max wall=16.665/16.724/16.817/17.114 viewport_cpu=0.642/0.862/1.110/7.234 viewport_gpu=1.214/1.669/1.843/2.096

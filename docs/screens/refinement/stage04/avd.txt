@@ -1,0 +1,5 @@
+﻿Android joined v4 public WSS
+started 240 [ false, false ] false 0
+sent 310 [ false, false ] false 2.10786844787587 3.9006805159043
+Shared ride distance 2.10786844787587
+PASS manual warning, Home, frozen tick, same process, resume. Socket dropped: true

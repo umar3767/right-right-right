@@ -1,0 +1,223 @@
+﻿--- s04-red.txt
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FAIL unbounded dist
+FAIL unbounded time
+FAIL unbounded top
+FAIL unbounded throttle
+FAIL unbounded slip
+FAIL missing b
+FAIL missing d
+FAIL idle paused expiry
+FAIL cancel drag on focus loss
+FAIL resize cancels stale touches
+FAIL memory pressure
+FAIL discard retired nodes
+final checks=42 failures=12
+--- s04-final.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+final checks=42 failures=0
+--- s04-client.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+client failures=0 online=true
+--- s04-public.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+client failures=0 online=true
+--- s04-rematch.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Shared finish damage damage=1.0 m=649
+PASS shared finish, role swap, restart, second driver, cleanup
+--- s04-wss-rematch.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Shared finish crash damage=1.0 m=253
+PASS shared finish, role swap, restart, second driver, cleanup
+--- s04-views-1152x540.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+garage draws=50.0 memory=67653140
+hover draws=50.0 memory=67658164
+focus draws=51.0 memory=67655304
+pressed draws=51.0 memory=67652340
+settings draws=84.0 memory=69165808
+tilt draws=86.0 memory=69311722
+english draws=85.0 memory=69364350
+records draws=28.0 memory=70430740
+play draws=43.0 memory=70445668
+practice draws=51.0 memory=70612974
+play draws=43.0 memory=70611326
+code draws=52.0 memory=70778756
+filled draws=63.0 memory=70924668
+error draws=29.0 memory=71059368
+connect draws=29.0 memory=71068562
+lobby draws=57.0 memory=71082552
+ready draws=54.0 memory=71083082
+guest draws=40.0 memory=71083834
+recover draws=43.0 memory=71087802
+best draws=27.0 memory=71086014
+place0 draws=68.0 memory=74641729
+place1 draws=68.0 memory=74501913
+place2 draws=68.0 memory=73515797
+place3 draws=68.0 memory=74417949
+place4 draws=68.0 memory=75478209
+place5 draws=68.0 memory=73637365
+transition draws=72.0 memory=74648217
+bridge draws=67.0 memory=74658230
+tunnel draws=66.0 memory=74657270
+rain draws=74.0 memory=74659098
+junction draws=74.0 memory=74660906
+map draws=88.0 memory=74802912
+zoom draws=88.0 memory=74808970
+partner draws=52.0 memory=74806746
+driver0 draws=65.0 memory=74792379
+driver1 draws=65.0 memory=74788247
+driver2 draws=65.0 memory=74788247
+buttons draws=61.0 memory=74926949
+pause draws=62.0 memory=74928705
+reconnect draws=53.0 memory=75197899
+results draws=69.0 memory=75733211
+finish draws=69.0 memory=75740833
+layout checks=1045 failures=0
+--- s04-views-1280x720.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+garage draws=50.0 memory=71886468
+hover draws=50.0 memory=71886468
+focus draws=51.0 memory=71887376
+pressed draws=51.0 memory=71888180
+settings draws=84.0 memory=74858296
+tilt draws=85.0 memory=75135850
+english draws=84.0 memory=75189346
+records draws=28.0 memory=77304588
+play draws=43.0 memory=77326412
+practice draws=51.0 memory=77634974
+play draws=43.0 memory=77633326
+code draws=52.0 memory=77933860
+filled draws=63.0 memory=78606340
+error draws=29.0 memory=78874668
+connect draws=29.0 memory=78885326
+lobby draws=57.0 memory=78900308
+ready draws=54.0 memory=78900838
+guest draws=40.0 memory=78903926
+recover draws=43.0 memory=78908254
+best draws=27.0 memory=78906922
+place0 draws=65.0 memory=82597077
+place1 draws=65.0 memory=82457317
+place2 draws=65.0 memory=81471201
+place3 draws=65.0 memory=82371445
+place4 draws=65.0 memory=83431777
+place5 draws=65.0 memory=81589057
+transition draws=69.0 memory=82597137
+bridge draws=64.0 memory=82609410
+tunnel draws=63.0 memory=82608450
+rain draws=71.0 memory=82610278
+junction draws=71.0 memory=82612086
+map draws=85.0 memory=82881416
+zoom draws=85.0 memory=82883778
+partner draws=49.0 memory=82880822
+driver0 draws=64.0 memory=82873779
+driver1 draws=64.0 memory=82874067
+driver2 draws=64.0 memory=82874067
+buttons draws=60.0 memory=83144947
+pause draws=61.0 memory=83147009
+reconnect draws=52.0 memory=83549059
+results draws=68.0 memory=84608503
+finish draws=68.0 memory=84618277
+layout checks=1045 failures=0
+--- s04-views-1600x720.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+garage draws=50.0 memory=73729668
+hover draws=50.0 memory=73729668
+focus draws=51.0 memory=73730576
+pressed draws=51.0 memory=73731380
+settings draws=84.0 memory=76701352
+tilt draws=85.0 memory=76978402
+english draws=84.0 memory=77031610
+records draws=28.0 memory=80718812
+play draws=43.0 memory=80740420
+practice draws=50.0 memory=81043288
+play draws=43.0 memory=81041640
+code draws=52.0 memory=81735390
+filled draws=63.0 memory=82407870
+error draws=29.0 memory=82675910
+connect draws=29.0 memory=82686856
+lobby draws=57.0 memory=82701838
+ready draws=54.0 memory=82702368
+guest draws=40.0 memory=82704160
+recover draws=43.0 memory=82708488
+best draws=27.0 memory=82707156
+place0 draws=68.0 memory=86397975
+place1 draws=68.0 memory=86258215
+place2 draws=68.0 memory=85272099
+place3 draws=68.0 memory=86172415
+place4 draws=68.0 memory=87232675
+place5 draws=68.0 memory=85389955
+transition draws=72.0 memory=86398035
+bridge draws=67.0 memory=86410380
+tunnel draws=66.0 memory=86409420
+rain draws=74.0 memory=86411248
+junction draws=75.0 memory=86413412
+map draws=89.0 memory=86682742
+zoom draws=89.0 memory=86685104
+partner draws=53.0 memory=86682148
+driver0 draws=65.0 memory=86674385
+driver1 draws=65.0 memory=86674673
+driver2 draws=65.0 memory=86674673
+buttons draws=61.0 memory=87339057
+pause draws=62.0 memory=87341199
+reconnect draws=53.0 memory=88002171
+results draws=69.0 memory=90634049
+finish draws=69.0 memory=90643993
+layout checks=1045 failures=0
+--- s04-visibility-1152x540.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+level=0 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=0 fov=72 protected=26341 errors=0 covered=3484 leaks=0
+level=1 fov=58 protected=30655 errors=0 covered=5289 leaks=0
+level=1 fov=72 protected=26341 errors=0 covered=3482 leaks=0
+level=2 fov=58 protected=30655 errors=0 covered=5287 leaks=0
+level=2 fov=72 protected=26341 errors=0 covered=3474 leaks=0
+visibility checks=12 failures=0
+--- s04-visibility-1280x720.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+level=0 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=0 fov=72 protected=35312 errors=0 covered=6191 leaks=0
+level=1 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=1 fov=72 protected=35312 errors=0 covered=6190 leaks=0
+level=2 fov=58 protected=40696 errors=0 covered=8115 leaks=0
+level=2 fov=72 protected=35312 errors=0 covered=6180 leaks=0
+visibility checks=12 failures=0
+--- s04-profile.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+0.3.0-rc4 NVIDIA GeForce RTX 2050
+scene ready ms=1357.46
+warmup complete ms=2240.786
+garage drawn ms=2250.958
+navigator seed=7481 setup_ms=64.848
+navigator first frame ms=3325.721
+driver seed=503 setup_ms=48.309
+driver first frame ms=5295.53
+elapsed_ms=4031 total_m=15.197325920338 frames=236 chunks=7 draws=66 primitives=50651 spikes=0 resolution=(1152, 540) p50/p95/p99/max wall=16.666/16.758/16.905/19.888 viewport_cpu=0.644/0.834/1.240/12.291 viewport_gpu=0.328/0.425/0.572/0.805
+--- rc4-win.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2050
+
+0.3.0-rc4 NVIDIA GeForce RTX 2050
+scene ready ms=9359.907
+garage drawn ms=9613.891
+navigator seed=7481 setup_ms=66.007
+navigator first frame ms=10670.286
