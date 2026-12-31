@@ -229,5 +229,5 @@ def bake(obj,name,lod):
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
-for part in ("glove","palm"):
-    sculpt(part)
+# Never overwrite the licensed navigator mesh intermediates.
+sculpt("glove")

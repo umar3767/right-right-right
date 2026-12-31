@@ -63,6 +63,7 @@ func _draw():
 		if scene=="run": driving()
 		else: overlay()
 	elif app.page=="settings": settings()
+	elif app.page=="credits": credits()
 	else: menu()
 
 func menu():
@@ -209,6 +210,24 @@ func section(x,y,w,title):
 	caption(title,Rect2(x,top+y*unit,w,32*unit),17,GOLD,HORIZONTAL_ALIGNMENT_LEFT,bold)
 	draw_line(Vector2(x,top+(y+40)*unit),Vector2(x+w,top+(y+40)*unit),EDGE,1.5)
 
+func credits():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0b141bf2"))
+	var w=minf(safe.size.x-94,1120)
+	var x=safe.get_center().x-w/2
+	caption(t("Авторы моделей","Model credits"),Rect2(x,top+18*unit,w-220,58*unit),32,PAPER,HORIZONTAL_ALIGNMENT_LEFT,bold)
+	button(Rect2(x+w-191,top+18*unit,191,58*unit),t("Назад","Back"),"settings",false,"back")
+	section(x,99,w,t("ШТУРМАН","NAVIGATOR"))
+	var lines=[
+		"Rigged hand  ·  Elena FF (@elenaferfor)",
+		"https://sketchfab.com/models/eae97cc2a742413cb5338ab942b12c1e",
+		t("Адаптация для игры — поза, зеркальное отражение, материалы и детализация.",
+			"Game adaptation includes posing, mirroring, materials and levels of detail."),
+		"CC BY-SA 4.0   ·   https://creativecommons.org/licenses/by-sa/4.0/",
+		"https://github.com/umar3767/right-right-right/tree/refinement/0.4.0/assets/navigator"
+	]
+	for i in lines.size():
+		caption(lines[i],Rect2(x,top+(153+42*i)*unit,w,40*unit),21,PAPER if i%2==0 else MUTED)
+
 func settings():
 	var o=app.pref
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0b141bf2"))
@@ -249,6 +268,7 @@ func settings():
 		caption([t("Язык","Language"),t("Графика","Graphics")][i],row_rect.grow_individual(-16,0,-half*0.55,0),21,ink)
 		caption(value,row_rect.grow_individual(-half*0.44,0,-43,0),21,ink,HORIZONTAL_ALIGNMENT_RIGHT,bold)
 		arrow(Vector2(row_rect.end.x-18,row_rect.get_center().y),1,GOLD,7)
+	button(Rect2(second,top+294*unit,half,line_height),t("Авторы моделей","Model credits"),"credits",false,"",true,19)
 	section(x,365,w,t("ЗВУК","SOUND"))
 	for i in 2:
 		var key=["volume","effects"][i]

@@ -7,6 +7,7 @@ check() {
   timeout 180 godot --headless --path game "$@" 2>&1 | tee "$log"
   if grep -E '(SCRIPT ERROR|^ERROR:|^FAIL )' "$log"; then exit 1; fi
 }
+check textures --import
 check bake --script ../scripts/bake.gd
 python3 .agents/skills/godot-nodes-scenes/scripts/check_godot_project.py game --strict
 check import --import

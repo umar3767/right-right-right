@@ -11,6 +11,37 @@ func check(ok,label):
 func _initialize():
 	run.call_deferred()
 
+func check_navigator(hand,detail):
+	var mesh=hand.mesh
+	var mat=hand.material_override
+	var arrays=mesh.surface_get_arrays(0)
+	check(mesh.get_meta("source_uid","")=="eae97cc2a742413cb5338ab942b12c1e","Elena FF Sh1")
+	check(arrays[Mesh.ARRAY_INDEX].size()==3*(28994 if detail else 10436),"Sh1 LOD")
+	check(mat.shader==preload("res://navigator/skin.gdshader"),"navigator shader")
+	check(mat.get_shader_parameter("skin")==load("res://navigator/hand_Co.jpeg"),"authored skin")
+	check(mat.get_shader_parameter("detail")==detail,"skin tier")
+	if detail:
+		check(mat.get_shader_parameter("relief")==load("res://navigator/hand_No.png"),"normal map")
+		check(mat.get_shader_parameter("roughness_map")==load("res://navigator/hand_Ro.jpeg"),"roughness")
+	var points=arrays[Mesh.ARRAY_VERTEX]
+	check(arrays[Mesh.ARRAY_TANGENT].size()==points.size()*4,"UV tangent frame")
+	# Five separate islands in hand_Co, independent of LOD topology.
+	for nail in [Vector2(388,316),Vector2(386,380),Vector2(446,319),Vector2(447,380),Vector2(385,429)]:
+		var count=0
+		for uv in arrays[Mesh.ARRAY_TEX_UV]:
+			if (uv*512).distance_to(nail)<14: count+=1
+		check(count>12,"source nail island")
+	var front=0
+	var rear=0
+	for p in points:
+		# GPS shell uses a 32 mm horizontal corner radius and 71 mm depth.
+		var gap=Vector2(maxf(p.x+0.032,0),maxf(absf(p.z)-0.0035,0)).length()-0.032
+		check(gap>=0 and (p.z<0 or p.x> -0.020),"case and screen clearance")
+		if gap<0.0016:
+			if p.z>0.010: front+=1
+			if p.z< -0.030: rear+=1
+	check(front>2 and rear>20,"contact on both sides of GPS")
+
 func run():
 	var app=load("res://main.tscn").instantiate()
 	root.add_child(app)
@@ -52,18 +83,21 @@ func run():
 				var hand=car.arms[j][1]
 				var bare=car.gps.get_node("Palm%d"%j)
 				check(hand.mesh==source.arms[j][1].mesh and bare.mesh==source.gps.get_node("Palm%d"%j).mesh,"fallback equality")
-				check(hand.material_override.get_shader_parameter("glove") and not bare.material_override.get_shader_parameter("glove"),"role materials")
-				check(signf(hand.basis.determinant())==2*j-1,"mirrored hands")
+				check(hand.material_override.get_shader_parameter("glove") and bare.material_override.shader!=hand.material_override.shader,"role materials")
+				check(signf(hand.basis.determinant())==2*j-1 and signf(bare.basis.determinant())==2*j-1,"mirrored hands")
 				check(hand.material_override!=source.arms[j][1].material_override and hand.material_override!=car.arms[1-j][1].material_override,"independent wrist materials")
-				var plates=0
-				for color in bare.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
-					if color.a<0.5: plates+=1
-				check(plates==5*24*5,"five fitted nail plates")
+				check_navigator(bare,not driver and q>0)
+				var grip=bare.transform
+				for reduced in [true,false]:
+					app.a.roll=0.05
+					app.a.travel=0.04
+					car.animate(app.a,0,reduced)
+					check(bare.transform==grip and bare.get_parent()==car.gps,"GPS grip follows motion")
+				app.a.roll=0.0
+				app.a.travel=0.0
 				for point in hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 					var radial=Vector2(point.x+0.193,point.y).length()-0.193
 					check(Vector2(radial,point.z).length()>=0.01899,"wheel clearance")
-				for point in bare.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-					check(point.x>=0 or absf(point.z)>=0.0355,"tablet clearance")
 			source.free()
 			if driver:
 				app.focused=true

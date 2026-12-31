@@ -1,7 +1,8 @@
 extends SceneTree
 # Convert Blender's right-handed, clockwise indexed export to native resources.
 func _initialize():
-	for name in ["palm","glove"]:
+	# Legacy driver only. The navigator now comes from import_navigator.gd.
+	for name in ["glove"]:
 		for lod in 2:
 			var key=name+str(lod)
 			var file=FileAccess.open("res://../build/"+key+".bin",FileAccess.READ)

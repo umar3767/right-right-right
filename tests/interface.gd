@@ -111,6 +111,10 @@ func inputs():
 	key(KEY_DOWN)
 	key(KEY_ENTER)
 	check(app.page=="settings","keyboard")
+	ui.action("credits")
+	check(app.page=="credits","model attribution")
+	app.back()
+	check(app.page=="settings","return from attribution")
 	ui.last_page="settings"
 	ui.hits=[[Rect2(10,50,200,60),"volume"]]
 	ui.sliders.volume=Rect2(10,50,200,60)

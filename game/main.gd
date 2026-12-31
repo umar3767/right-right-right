@@ -74,7 +74,7 @@ func restore(config:ConfigFile):
 func _ready():
 	var path="user://road.cfg"
 	if OS.has_feature("windows") and not FileAccess.file_exists(path):
-		for version in ["040rc1","Stage04","Stage03","Stage02"]:
+		for version in ["040rc2","040rc1","Stage04","Stage03","Stage02"]:
 			var legacy=OS.get_user_data_dir().get_base_dir().path_join("RightRightRight-%s/road.cfg"%version)
 			if FileAccess.file_exists(legacy):
 				path=legacy
@@ -326,6 +326,8 @@ func back():
 		paused=not paused
 		if link:
 			sync_pause()
+	elif page=="credits":
+		page="settings"
 	elif page in ["code","practice"]:
 		page="play"
 	elif page!="home":

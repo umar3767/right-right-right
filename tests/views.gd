@@ -6,6 +6,8 @@ func _initialize():
 	run.call_deferred()
 
 func tap(op):
+	# Synthetic touches run in a separate render window that may lose OS focus.
+	app.focused=true
 	for hit in app.ui.hits:
 		if hit[1]==op:
 			for down in [true,false]:
@@ -104,10 +106,14 @@ func run():
 	ui._input(press)
 	tap("settings")
 	if app.page!="settings" or app.pref.lang!=0:
-		printerr("FAIL settings entry")
+		printerr("FAIL settings entry ",app.page," ",app.pref.lang," focus=",app.focused)
 		quit(1)
 		return
 	await shot("settings")
+	tap("credits")
+	await shot("credits")
+	tap("settings")
+	await RenderingServer.frame_post_draw
 	tap("mode1")
 	await shot("tilt")
 	tap("mode0")

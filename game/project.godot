@@ -1,8 +1,8 @@
 config_version=5
 [application]
-config/version="0.4.0-rc2"
+config/version="0.4.0-rc3"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="RightRightRight-040rc2"
+config/custom_user_dir_name="RightRightRight-040rc3"
 config/name="Right! Right! Right!"
 config/icon="res://icon.svg"
 run/main_scene="res://main.tscn"

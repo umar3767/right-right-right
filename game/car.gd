@@ -400,9 +400,16 @@ func grip(parent,glove,side,lod):
 	hand.mesh=load("res://%s%d.res"%["glove" if glove else "palm",lod])
 	var mat=ShaderMaterial.new()
 	mat.resource_local_to_scene=glove
-	mat.shader=preload("res://grip.gdshader")
-	mat.set_shader_parameter("weave",load("res://baked/trim.res"))
-	mat.set_shader_parameter("glove",glove)
+	if glove:
+		mat.shader=preload("res://grip.gdshader")
+		mat.set_shader_parameter("weave",load("res://baked/trim.res"))
+		mat.set_shader_parameter("glove",true)
+	else:
+		mat.shader=preload("res://navigator/skin.gdshader")
+		mat.set_shader_parameter("skin",load("res://navigator/hand_Co.jpeg"))
+		if lod>0:
+			mat.set_shader_parameter("relief",load("res://navigator/hand_No.png"))
+			mat.set_shader_parameter("roughness_map",load("res://navigator/hand_Ro.jpeg"))
 	mat.set_shader_parameter("detail",lod>0)
 	hand.material_override=mat
 	parent.add_child(hand)
@@ -429,7 +436,7 @@ func sleeve(parent,driver):
 			var bunch=sin(3*a+k*0.6)+0.6*cos(5*a-0.7*k)
 			var r=rings[k][1]+(2.6 if k<9 else 0.45)*bunch
 			var h=t+(0.009*sin(2*a+k*0.8) if k>1 and k<10 else 0.0)
-			row.append(n*r*0.001+Vector3.UP*h)
+			row.append(n*r*(0.001 if driver else 0.00088)+Vector3.UP*h)
 		if k>0:
 			for j in count:
 				var q=(j+1)%count
@@ -468,7 +475,7 @@ func occupants(m,driver):
 		var palm=grip(gps,false,side,0 if driver else mini(1,resolution))
 		palm.name="Palm%d"%int(side>0)
 		palm.position=Vector3(0.155*side,-0.012-side*0.014,0)
-		reach(sleeve(gps,false),Vector3(side*0.269,-0.282,0.39),palm.transform*Vector3(0.057,-0.091,0.120))
+		reach(sleeve(gps,false),Vector3(side*0.269,-0.282,0.39),palm.transform*Vector3(0.046,-0.052,0.046))
 	gps.position=Vector3(0.42,1.044,-0.335)
 	gps.rotation.x=-0.19
 
