@@ -41,7 +41,8 @@ void fragment(){
 	ALBEDO=base*(0.88+grain*0.14)*fill;
 	if(glove){ EMISSION+=base*0.23*fill; }
 	if(detail){
-		NORMAL=normalize(NORMAL+vec3(dFdx(grain),dFdy(grain),0.0)*(glove?0.12:0.04));
+		float relief=(grain-0.91)*(glove?0.12:0.04);
+		NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(relief,-relief,0.0));
 	}
 	SPECULAR=glove?0.25:0.31;
 }

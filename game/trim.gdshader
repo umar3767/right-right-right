@@ -32,7 +32,9 @@ void fragment(){
 		float ribbon=smoothstep(0.016,0.15,r.y)*(1.0-smoothstep(0.16,0.31,r.y));
 		float highlight=(0.043+rim*rim*0.16)*smoothstep(-0.1,0.24,r.y);
 		EMISSION+=coat*vec3(0.74,0.86,1.0)*(highlight+ribbon*(tier==2?0.11:0.063));
-		NORMAL=normalize(NORMAL+vec3(dFdx(grain),dFdy(grain),0.0)*(1.0-coat)*0.09);
+		// Local grain avoids screen-space derivatives across thin spokes.
+		float relief=(grain-0.91)*(1.0-coat)*0.075;
+		NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(relief,-relief,0.0));
 	}else{
 		EMISSION+=coat*rim*rim*vec3(0.076,0.09,0.105);
 	}

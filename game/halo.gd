@@ -18,6 +18,8 @@ func put(parent):
 	node.mesh=surface.commit()
 	node.material_override=ShaderMaterial.new()
 	node.material_override.shader=preload("res://halo.gdshader")
+	# Resolve after the gauge lenses, irrespective of transparent object order.
+	node.material_override.render_priority=2
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	return node

@@ -455,6 +455,8 @@ func _process(dt):
 		car.rear(a,r,light)
 		var sky=Color("192239").lerp(Color("abc5d4").lerp(Color("868f97"),wet),light)
 		var warmth=r.mix_at([0.05,0,0.44,0,0.17,0.06],a.s)
+		# Leave headroom for snow and sunlit sand before the LDR target clips.
+		var exposure=1.0-light*(1.0-wet*0.65)*r.mix_at([0,0,0.15,0.29,0,0],a.s)
 		sky=sky.lerp(Color("ffe4bf"),warmth*light)
 		var tier=world.detail
 		env.fog_density=[0.014,0.0105,0.008][tier]+0.004*wet
@@ -469,8 +471,8 @@ func _process(dt):
 		env.background_color=sky
 		env.fog_light_color=sky
 		env.ambient_light_color=Color("8b98bc").lerp(Color("fff1df"),light)
-		env.ambient_light_energy=0.47+light*0.36
-		sun.light_energy=0.12+light*0.79
+		env.ambient_light_energy=(0.47+light*0.36)*exposure
+		sun.light_energy=(0.12+light*0.79)*exposure
 		lights.light_energy=4.8 if tunnel else 4.8*(1-light)+wet*1.25
 		lights.visible=lights.light_energy>0.25
 		car.headlights(lights.light_energy)

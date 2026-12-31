@@ -365,8 +365,10 @@ func instruments(m):
 	var cover=covers.put(self)
 	var clear=StandardMaterial3D.new()
 	clear.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	clear.albedo_color=Color("82acbf1c")
-	clear.roughness=0.23
+	# The instrument lenses are backlit. Keep the translucent tint independent
+	# of shadow samples through the windscreen at MSAA coverage boundaries.
+	clear.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	clear.albedo_color=Color("56728217")
 	cover.material_override=clear
 	var dial=Batch.new()
 	dial.rod(Vector3(0.011,0,0),Vector3(-0.074,0,0),0.0035,0.0017,"ff4822",5)

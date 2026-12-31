@@ -19,7 +19,7 @@ func seat(tier,driver,biome=0,seed_value=502):
 	if "--off" in opts: root.msaa_3d=Viewport.MSAA_DISABLED
 	if "--2x" in opts: root.msaa_3d=Viewport.MSAA_2X
 	if "--4x" in opts: root.msaa_3d=Viewport.MSAA_4X
-	Engine.max_fps=0
+	if "--capped" not in opts: Engine.max_fps=0
 	app.focused=true
 	app.paused=false
 	app.world.stream(0,true)
@@ -119,12 +119,18 @@ func report(values):
 	return "%.2f/%.2f/%.2f/%.2f"%[values[n/2],values[int(n*0.95)],values[int(n*0.99)],values[-1]]
 
 func bench():
-	for tier in ([1] if "--compare" in opts else [0,1,2,3]):
+	var viewport=root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport,true)
+	var tiers=[1] if "--compare" in opts else [0,1,2,3]
+	if "--auto" in opts: tiers=[3]
+	for tier in tiers:
 		for driver in [false,true]:
 			var start=Time.get_ticks_usec()
 			seat(tier,driver)
 			var setup=(Time.get_ticks_usec()-start)/1000.0
 			var frame=[]
+			var cpu=[]
+			var gpu=[]
 			var draws=0
 			var primitives=0
 			var ram=OS.get_static_memory_usage()
@@ -143,6 +149,8 @@ func bench():
 				var now=Time.get_ticks_usec()
 				if i>=0:
 					frame.append((now-prev)/1000.0)
+					cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+					gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
 					if app.world.origin!=old: boundary.append(frame.back())
 					draws=maxi(draws,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 					primitives=maxi(primitives,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
@@ -155,6 +163,7 @@ func bench():
 				app.world.make_chunk(i)
 				build.append((Time.get_ticks_usec()-start)/1000.0)
 			print("tier=",tier," driver=",driver," scale=",root.scaling_3d_scale," msaa=",root.msaa_3d," frames=",n," m=",int(app.a.dist)," setup=",setup," wall=",report(frame)," boundary=",boundary.max()," draws=",draws," primitives=",primitives," static=",ram,"->",OS.get_static_memory_usage()," video=",Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," build=",report(build))
+			print("viewport CPU=",report(cpu)," GPU=",report(gpu))
 			if app.a.over or app.fallback: failed=true
 
 func run():
