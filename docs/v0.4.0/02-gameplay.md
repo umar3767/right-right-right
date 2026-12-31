@@ -1,6 +1,6 @@
 # Stage 02 — More interesting roads, solo driving and wider GPS
 
-Start only after explicit stage 01 acceptance. Preserve stage 01 art and AA plus all accepted RC4 features, six settings and UI identity.
+Start only after explicit stage 01 acceptance. Preserve stage 01 art, AA and all six rendering improvements; ensure new road chunks retain their material/instancing/lighting and quality-tier behavior. Preserve all accepted RC4 features, six settings and UI identity.
 
 ## Procedural roads
 - Give the navigator a meaningful advantage: sharper but drivable curves, hairpins, S-bends, variable turn radius, alternating straights/technical sections, climbs/descents, interesting branches with coherent terrain, bridges/tunnels. Avoid predictable repetitions and long easy stretches; use seeded variety across all six biomes. Curves must be readable from navigator GPS; driver still has intended side view but should not be able to safely ignore navigator at speed. Keep existing difficulty semantics and make difficulty appropriate, not unfair or impossible; do not fabricate blind instant turns or increase dirt merely as a shortcut.
