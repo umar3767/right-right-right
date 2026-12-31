@@ -74,7 +74,7 @@ func restore(config:ConfigFile):
 func _ready():
 	var path="user://road.cfg"
 	if OS.has_feature("windows") and not FileAccess.file_exists(path):
-		for version in ["03","02"]:
+		for version in ["04","03","02"]:
 			var legacy=OS.get_user_data_dir().get_base_dir().path_join("RightRightRight-Stage%s/road.cfg"%version)
 			if FileAccess.file_exists(legacy):
 				path=legacy
@@ -160,6 +160,16 @@ func graphics():
 	get_viewport().scaling_3d_scale=[0.6,0.8,1.0][pref.scale]
 	sun.shadow_enabled=pref.quality==2
 	sun.directional_shadow_max_distance=42
+	render_tier(pref.quality)
+
+func render_tier(tier):
+	get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][tier]
+	if car: car.set_detail(tier)
+	env.adjustment_enabled=tier>0
+	env.adjustment_contrast=1.04
+	env.adjustment_saturation=0.975
+	env.adjustment_brightness=1.015
+	if page!="run": env.fog_height_density=0.0
 
 func options():
 	if not stage: graphics()
@@ -199,7 +209,11 @@ func home():
 	a={}
 	page="home"
 	clear_stage()
-	car.garage_set()
+	car.garage_set(0 if fallback else pref.quality)
+	env.fog_height_density=0.0
+	env.adjustment_saturation=1.02
+	env.adjustment_contrast=1.025
+	env.adjustment_brightness=1.01
 	camera.near=0.18
 	camera.fov=43
 	env.ambient_light_color=Color("fff1df")
@@ -239,8 +253,10 @@ func ride(k):
 	a=sim.state
 	world=World.new()
 	stage.add_child(world)
-	world.setup(sim.road,0 if fallback and pref.automatic else pref.quality)
-	car.build(false,driver,d,pref.quality)
+	var tier=0 if fallback else pref.quality
+	world.setup(sim.road,tier)
+	car.build(false,driver,d,tier)
+	render_tier(tier)
 	head=Vector3.ZERO
 	last_impact=0
 	kick=0
@@ -434,13 +450,20 @@ func _process(dt):
 		if tunnel:
 			wet=0.0
 		ui.rain=wet
-		car.animate(a,wet)
+		car.animate(a,wet,pref.reduced)
 		var light=0.5+0.5*cos(a.time*TAU/360.0)
 		car.rear(a,r,light)
 		var sky=Color("192239").lerp(Color("abc5d4").lerp(Color("868f97"),wet),light)
 		var warmth=r.mix_at([0.05,0,0.44,0,0.17,0.06],a.s)
 		sky=sky.lerp(Color("ffe4bf"),warmth*light)
-		env.fog_density=[0.014,0.011,0.009][pref.quality]+0.004*wet
+		var tier=world.detail
+		env.fog_density=[0.014,0.0105,0.008][tier]+0.004*wet
+		env.fog_height=-2.0
+		env.fog_height_density=[0.0,0.014,0.024][tier]*(0.45+wet*0.55)
+		env.fog_sun_scatter=[0.0,0.055,0.105][tier]*light
+		env.adjustment_saturation=0.97+warmth*0.16-wet*0.055
+		env.adjustment_contrast=1.013+0.032*light
+		env.adjustment_brightness=1.04-0.036*light
 		sun.light_color=Color("ffead2").lerp(Color("cad5e7"),wet)
 		world.atmosphere(a,sky,wet,light)
 		env.background_color=sky
@@ -450,6 +473,7 @@ func _process(dt):
 		sun.light_energy=0.12+light*0.79
 		lights.light_energy=4.8 if tunnel else 4.8*(1-light)+wet*1.25
 		lights.visible=lights.light_energy>0.25
+		car.headlights(lights.light_energy)
 		if page=="run":
 			audio.mix(a,r,0 if paused or partner_pause or waiting else pref.effects*0.25)
 	else:
@@ -467,7 +491,8 @@ func _process(dt):
 
 func reduce_load(memory=false):
 	fallback=true
-	if world and (pref.automatic or memory):
+	render_tier(0)
+	if world:
 		world.trim(memory)
 	if memory:
 		ui.metrics.clear()

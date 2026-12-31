@@ -21,6 +21,10 @@ var traveler
 var home=false
 
 const Body=preload("res://coachwork.gd")
+const Halo=preload("res://halo.gd")
+var halos
+var finish
+var beam
 var drops
 var glass
 var muddy=false
@@ -35,6 +39,7 @@ func build(garage,driver=true,difficulty=1,quality=1):
 	if ResourceLoader.exists(path):
 		var model=load(path).instantiate()
 		add_child(model)
+		surfaces(quality)
 		if garage: return
 		wheel=model.get_node("Wheel")
 		tach=model.get_node("Tach")
@@ -46,9 +51,47 @@ func build(garage,driver=true,difficulty=1,quality=1):
 			arms.append([model.get_node("Arm%d"%i),wheel.get_node("Hand%d"%i),shoulder(2*i-1)])
 	else:
 		construct(garage,driver,quality)
+		surfaces(quality)
 	if not garage:
 		windscreen(difficulty)
 		mirrors()
+
+func surfaces(tier):
+	# One material per vehicle, also when multiple local clients share a pack.
+	for mesh in find_children("*","MeshInstance3D",true,false):
+		var mat=mesh.get_active_material(0)
+		if mat is ShaderMaterial and mat.shader==preload("res://trim.gdshader"):
+			if not finish: finish=mat.duplicate()
+			mesh.material_override=finish
+	var halo=Halo.new()
+	if home:
+		for side in [-1,1]:
+			halo.add(Vector3(side*0.59,0.71,-2.027),Vector3.RIGHT*0.94,Vector3.UP*0.47,"ffdf9d91")
+			halo.add(Vector3(side*0.68,0.72,1.98),Vector3.RIGHT*0.72,Vector3.UP*0.46,"ff391669")
+			halo.add(Vector3(side*2.1,3.32,1.59),Vector3.RIGHT*3.8,Vector3.UP*0.87,"ffe2a376")
+	else:
+		for x in [-0.49,-0.302]:
+			halo.add(Vector3(x,0.922,-0.372),Vector3.RIGHT*0.132,Vector3.UP*0.053,"ff992349")
+		halo.add(Vector3(0,0.833,-0.371),Vector3.RIGHT*0.312,Vector3.UP*0.103,"ff922a7a")
+		var fog=Halo.new()
+		for side in [-1,1]:
+			fog.add(Vector3(1.16*side,0.86,-9),Vector3.RIGHT*7.0,Vector3(0,0.43,15),"ffe6c62d")
+		beam=fog.put(self)
+		beam.name="Beams"
+		beam.visible=false
+	halos=halo.put(self)
+	set_detail(tier)
+
+func set_detail(tier):
+	resolution=tier
+	if finish: finish.set_shader_parameter("tier",tier)
+	Halo.tune(halos,tier)
+	if beam and tier==0: beam.visible=false
+
+func headlights(energy):
+	beam.visible=resolution>0 and energy>0.45
+	if beam.visible:
+		beam.material_override.set_shader_parameter("gain",energy*(0.20 if resolution==2 else 0.12))
 
 # The bake and source-only fallback share exactly the same geometry.
 func construct(garage,driver,quality):
@@ -206,6 +249,10 @@ func windscreen(difficulty):
 		mat.albedo_color=Color("7295a34a" if home else "8ba4aa0a")
 		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.roughness=0.32
+		if home:
+			mat.rim_enabled=true
+			mat.rim=0.39
+			mat.rim_tint=0.24
 	glass.material_override=mat
 	add_child(glass)
 	if home:
@@ -343,34 +390,46 @@ func digit(m,p,n):
 			m.box(p.x+x*0.003,p.y+y*0.003,p.z,0.006 if x==0 else 0.0014,0.0014 if x==0 else 0.006,0.001,"fff0ca")
 
 func shoulder(i):
-	return Vector3(-0.39+0.236*i,0.752,0.178)
+	return Vector3(-0.39+0.256*i,0.658,0.135)
+
+func grip(parent,glove,side,lod):
+	var hand=MeshInstance3D.new()
+	hand.mesh=load("res://%s%d.res"%["glove" if glove else "palm",lod])
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://grip.gdshader")
+	mat.set_shader_parameter("weave",load("res://baked/trim.res"))
+	mat.set_shader_parameter("glove",glove)
+	mat.set_shader_parameter("detail",lod>0)
+	hand.material_override=mat
+	parent.add_child(hand)
+	hand.scale.x=side
+	hand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return hand
+
+func sleeve(parent,driver):
+	var m=Body.new(resolution)
+	m.band=2
+	var cloth="253347" if driver else "574a41"
+	m.shell([[0,0,0,0.132,0.128,0.061],[0,0.38,0,0.131,0.122,0.058],
+		[0,0.69,0,0.104,0.105,0.049],[0,0.74,0,0.113,0.108,0.052],
+		[0,0.8,0,0.091,0.094,0.044],[0,0.854,0,0.105,0.105,0.05],
+		[0,0.88,0,0.086,0.085,0.04]],cloth)
+	m.shell([[0,0.865,0,0.084,0.087,0.041],[0,0.9,0,0.091,0.091,0.045],
+		[0,0.978,0,0.081,0.083,0.04],[0,1,0,0.076,0.078,0.037]],"191e26" if driver else "413932")
+	return m.put(parent)
+
+func reach(arm,elbow,wrist):
+	var axis=wrist-elbow
+	arm.position=elbow
+	arm.basis=Basis(Quaternion(Vector3.UP,axis.normalized())).scaled_local(Vector3(1,axis.length(),1))
 
 func occupants(m,driver):
 	for i in [-1,1]:
-		var hand=Body.new(resolution)
-		hand.band=2
-		hand.shell([[0,-0.078,0.059,0.061,0.049,0.021],[0,-0.043,0.037,0.079,0.066,0.029],
-			[0,-0.005,0.024,0.091,0.069,0.031],[0,0.038,0.02,0.089,0.061,0.029],
-			[0,0.054,0.017,0.066,0.045,0.022]],"222b37")
-		hand.pad(0,-0.045,0.069,0.061,0.019,0.011,0.005,"aa6f38")
-		for j in 4:
-			var a=Vector3(i*0.026,-0.018+j*0.019,0.035)
-			var b=a+Vector3(i*0.009,0.003,-0.041)
-			var c=b+Vector3(-i*0.036,-0.004,-0.026)
-			hand.rod(a,b,0.013,0.011,"35404e",8)
-			hand.rod(b,c,0.011,0.009,"28313b",8)
-			hand.rod(c,c+Vector3(-0.018*i,0.003,0.013),0.009,0.008,INK,7)
-			hand.pad(i*0.016,a.y,0.057,0.032,0.015,0.012,0.005,"404955")
-		hand.rod(Vector3(-i*0.021,-0.029,0.045),Vector3(-i*0.05,0.014,0.036),0.021,0.016,"3b444e",10)
-		hand.rod(Vector3(-i*0.05,0.014,0.036),Vector3(-i*0.033,0.044,0.016),0.016,0.012,"353f48",9)
-		hand.pad(-i*0.05,0.014,0.036,0.032,0.032,0.032,0.015,"3b444e")
-		var palm=hand.put(wheel)
-		palm.position=Vector3(0.19*i,0.011,0)
-		var sleeve=Body.new(resolution)
-		sleeve.band=2
-		sleeve.shell([[0,0,0,0.14,0.132,0.065],[0,0.26,0,0.139,0.128,0.061],[0,0.79,0,0.097,0.104,0.046],
-			[0,0.87,0,0.107,0.104,0.051],[0,0.91,0,0.087,0.084,0.04],[0,1,0,0.072,0.071,0.034]],"27354a")
-		arms.append([sleeve.put(self),palm,shoulder(i)])
+		var palm=grip(wheel,true,i,mini(1,resolution) if driver else 0)
+		# Rotate the whole grasp onto the circular rim, just above the spokes.
+		palm.rotate_z(i*0.32)
+		palm.position=Vector3(0.193*i,0,0).rotated(Vector3.BACK,i*0.32)
+		arms.append([sleeve(self,true),palm,shoulder(i)])
 	var px=0.39 if driver else -0.39
 	m.rod(Vector3(px,0.72,0.17),Vector3(px,1.195,0.19),0.23,0.206,"456561")
 	m.rod(Vector3(px,1.19,0.118),Vector3(px,1.445,0.146),0.119,0.139,"bb7952")
@@ -379,13 +438,12 @@ func occupants(m,driver):
 	device.pad(0,0,0,0.31,0.207,0.071,0.032,INK)
 	device.box(0,0,0.037,0.27,0.167,0.01,"647665" if driver else INK)
 	device.box(0.12,0.125,0,0.021,0.095,0.025,TRIM)
-	for side in [-1,1]:
-		device.rod(Vector3(side*0.206,-0.23,0.32),Vector3(side*0.16,-0.032,0.02),0.059,0.039,"514740",12)
-		for j in 4:
-			device.pad(side*0.158,-0.043+j*0.018,0.063,0.036,0.021,0.029,0.012,"39424b")
-		device.rod(Vector3(side*0.159,-0.069,0.028),Vector3(side*0.16,0.026,0.035),0.044,0.034,"292e37",8)
-		device.rod(Vector3(side*0.161,-0.052,0.051),Vector3(side*0.141,0.009,0.071),0.019,0.014,"484c50",8)
 	gps=device.put(self)
+	for side in [-1,1]:
+		var palm=grip(gps,false,side,0 if driver else mini(1,resolution))
+		palm.name="Palm%d"%int(side>0)
+		palm.position=Vector3(0.155*side,-0.009,0)
+		reach(sleeve(gps,false),Vector3(side*0.252,-0.274,0.39),palm.transform*Vector3(0.052,-0.084,0.115))
 	gps.position=Vector3(0.42,1.044,-0.335)
 	gps.rotation.x=-0.19
 
@@ -424,7 +482,7 @@ func rear(a,road,light):
 				reflection.set_pixel(x,j+9,Color("e4d6b5"))
 	mirror.update(reflection)
 
-func animate(a,wet=0):
+func animate(a,wet=0,reduced=false):
 	rain_on_glass(a.time,wet)
 	wheel.rotation.z=-a.wheel*1.26
 	needle.rotation.z=0.66-absf(a.v)*3.6*4.46/160
@@ -436,13 +494,15 @@ func animate(a,wet=0):
 		w.rotation.x=-a.s/0.355
 		w.rotation.y=-a.wheel*0.38 if w.position.z<0 else 0.0
 	for arm in arms:
-		var delta=to_local(arm[1].to_global(Vector3(0,-0.064,0.058)))-arm[2]
-		arm[0].position=arm[2]
-		arm[0].basis=Basis(Quaternion(Vector3.UP,delta.normalized())).scaled_local(Vector3(1,delta.length(),1))
-	gps.position.y=1.044+0.003*sin(a.time*3)
+		var wrist=wheel.transform*arm[1].transform*Vector3(0.013,-0.022,0.099)
+		var elbow=arm[2]+Vector3((wrist.x-arm[2].x)*0.14,(wrist.y-0.99)*0.17,0)
+		reach(arm[0],elbow,wrist)
+	var sway=0.0 if reduced else 0.003*sin(a.time*3)-0.18*a.travel
+	gps.position.y=1.044+clampf(sway,-0.008,0.008)
+	gps.rotation.z=0 if reduced else -0.12*a.roll
 
-func garage_set():
-	build(true)
+func garage_set(tier=1):
+	build(true,true,1,tier)
 
 func workshop():
 	var m=Batch.new()

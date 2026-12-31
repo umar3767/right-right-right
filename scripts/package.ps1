@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+if ((Get-Content RELEASE_VERSION) -ne "v0.4.0-rc1") { throw "Version mismatch" }
 $dev = "$HOME/GameDev"
 $env:JAVA_HOME = "$dev/Java/jdk-17.0.21.1+2"
 $env:ANDROID_HOME = "$dev/Android"
@@ -35,23 +36,33 @@ if ($LASTEXITCODE) { throw "Asset bake failed" }
 if ($LASTEXITCODE) { throw "Import failed" }
 & $godot --headless --path game --export-debug Android $apk
 if ($LASTEXITCODE) { throw "Export failed" }
-& apksigner.bat verify --verbose --print-certs $apk
+$signature = & apksigner.bat verify --verbose --print-certs $apk
 if ($LASTEXITCODE) { throw "Signature failed" }
+$signature
+foreach ($scheme in "v2","v3") {
+    if (!($signature -match "^Verified using $scheme scheme .*: true$")) { throw "Missing $scheme signature" }
+}
 $info = & aapt.exe dump badging $apk
 $info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
 if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
-if (!($info -like "package: name='games.rrr.right.preview04' versionCode='6' versionName='0.3.0-rc4'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
+if (!($info -like "package: name='games.rrr.right.preview040rc1' versionCode='7' versionName='0.4.0-rc1'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
 $actual = $info | Where-Object { $_ -match "^uses-permission:" } | Sort-Object
 if (Compare-Object @("uses-permission: name='android.permission.INTERNET'", "uses-permission: name='android.permission.VIBRATE'") $actual) { throw "Permission mismatch" }
 $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  RightRightRight.apk" | Set-Content build/SHA256SUMS -Encoding ascii
 Write-Output $hash
-$desktop = "$PWD/build/RightRightRight-04.exe"
+$desktop = "$PWD/build/RightRightRight.exe"
 foreach ($name in "windows_release_x86_64.exe","windows_release_x86_64_console.exe") {
     if (!(Test-Path "$target/$name")) { Copy-Item "$templates/$name" $target }
 }
 & $godot --headless --path game --export-release Windows $desktop
 if ($LASTEXITCODE -or !(Test-Path $desktop)) { throw "Windows export failed" }
+$binary = [IO.BinaryReader]::new([IO.File]::OpenRead($desktop))
+try {
+    if (($binary.ReadUInt16() -ne 0x5a4d)) { throw "Missing MZ header" }
+    $binary.BaseStream.Position = $binary.BaseStream.Length - 4
+    if (($binary.ReadUInt32() -ne 0x43504447)) { throw "Missing GDPC footer" }
+} finally { $binary.Dispose() }
 $hash = (Get-FileHash $desktop -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  RightRightRight-04.exe" | Add-Content build/SHA256SUMS -Encoding ascii
+"$hash  RightRightRight.exe" | Add-Content build/SHA256SUMS -Encoding ascii
 Write-Output $hash

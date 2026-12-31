@@ -4,17 +4,15 @@ extends "res://mesh.gd"
 # assembly in a single indexed surface. Atlas bands share the same sampler.
 var band=0
 var detail=1
-static var material:StandardMaterial3D
+static var material:ShaderMaterial
 
 func _init(quality=1):
 	super()
 	detail=quality
 	if not material:
-		material=StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo=true
-		material.albedo_texture=load("res://baked/trim.res")
-		material.roughness=0.69
-		material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		material=ShaderMaterial.new()
+		material.shader=preload("res://trim.gdshader")
+		material.set_shader_parameter("trim",load("res://baked/trim.res"))
 	st.set_material(material)
 
 func vertex(p,n,u,v,color):

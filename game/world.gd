@@ -7,7 +7,9 @@ const ROCK=["767369","696561","b06a44","7a8588","837364","877963"]
 const CAP=["646d43","818073","de985c","eff6fa","ada065","95886a"]
 var tarmac=ShaderMaterial.new()
 var patina=ShaderMaterial.new()
-var plants=StandardMaterial3D.new()
+var plants=ShaderMaterial.new()
+var leaf_mesh=QuadMesh.new()
+var post_mesh
 var sky=ShaderMaterial.new()
 var backdrop=MeshInstance3D.new()
 var road
@@ -31,13 +33,16 @@ func materials():
 	tarmac.set_shader_parameter("aggregate",load("res://baked/aggregate.res"))
 	patina.shader=preload("res://weathered.gdshader")
 	patina.set_shader_parameter("aggregate",load("res://baked/aggregate.res"))
-	plants.vertex_color_use_as_albedo=true
-	plants.albedo_texture=load("res://baked/foliage.res")
-	plants.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	plants.alpha_scissor_threshold=0.41
-	plants.cull_mode=BaseMaterial3D.CULL_DISABLED
-	plants.roughness=1.0
-	plants.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	plants.shader=preload("res://leaves.gdshader")
+	plants.set_shader_parameter("atlas",load("res://baked/foliage.res"))
+	leaf_mesh.material=plants
+	var marker=Batch.new()
+	marker.st.set_material(patina)
+	marker.box(0,0.51,0,0.12,1.05,0.13,"dedbc7")
+	marker.box(0,0.90,0,0.135,0.22,0.15,"423f39")
+	marker.box(0,0.94,0.08,0.09,0.11,0.02,"e56736")
+	post_mesh=marker.st.commit()
+	surface_quality()
 	sky.shader=preload("res://horizon.gdshader")
 	sky.set_shader_parameter("panorama",load("res://baked/horizon.res"))
 	var screen=CylinderMesh.new()
@@ -52,10 +57,16 @@ func materials():
 	backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(backdrop)
 
+func surface_quality():
+	plants.set_shader_parameter("coverage",detail>0)
+	tarmac.set_shader_parameter("tier",detail)
+	patina.set_shader_parameter("tier",detail)
+
 func atmosphere(a,haze,wet,light):
 	backdrop.position=Vector3(-position.x,55-position.y,-position.z)
 	backdrop.rotation.y=road.key%19
 	sky.set_shader_parameter("haze",haze)
+	tarmac.set_shader_parameter("sky_light",haze)
 	sky.set_shader_parameter("climate",Vector3(light,wet,road.mix_at([0.04,0.15,-0.046,0.091,-0.04,-0.07],a.s)))
 
 func stream(s,immediate=false):
@@ -88,11 +99,35 @@ func stream(s,immediate=false):
 
 func install(batch):
 	var node=MeshInstance3D.new() if spare.is_empty() else spare.pop_back()
-	node.mesh=batch.finish(tarmac,plants)
+	node.mesh=batch.finish(tarmac)
+	instances(node,0,leaf_mesh,batch.leaves)
+	instances(node,1,post_mesh,batch.posts)
+	if node.get_child_count()>2: node.get_child(2).free()
+	if batch.lamps.count:
+		var glow=batch.lamps.put(node)
+		preload("res://halo.gd").tune(glow,detail)
 	if not node.get_parent():
 		add_child(node)
 	node.visible=true
 	return node
+
+func instances(parent,slot,mesh,data):
+	var item
+	if parent.get_child_count()<=slot:
+		item=MultiMeshInstance3D.new()
+		parent.add_child(item)
+		item.multimesh=MultiMesh.new()
+		item.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+		item.multimesh.use_custom_data=slot==0
+		item.multimesh.mesh=mesh
+	else:
+		item=parent.get_child(slot)
+	var mm=item.multimesh
+	var count=data.size()/(16 if slot==0 else 12)
+	if mm.instance_count!=count: mm.instance_count=count
+	if count: mm.buffer=data
+	item.visible=count>0
+	item.visibility_range_end=0 if slot==0 else 172
 
 func _exit_tree():
 	if worker.is_started():
@@ -105,6 +140,9 @@ func trim(memory):
 		building=null
 	reach=4
 	detail=0
+	surface_quality()
+	for chunk in chunks.values():
+		if chunk.get_child_count()>2: chunk.get_child(2).hide()
 	if memory:
 		for k in chunks.keys():
 			if k*48>origin+reach*48:
@@ -180,9 +218,7 @@ func make_chunk(i):
 			if kind!=2 and j%6==0:
 				var foot=a.rails[k] if rail else a.ends[k]+Vector3.UP*0.36
 				var p=foot+Vector3.RIGHT*side*0.21
-				m.box(p.x,p.y+0.51,p.z,0.12,1.05,0.13,"dedbc7")
-				m.box(p.x,p.y+0.90,p.z,0.135,0.22,0.15,"423f39")
-				m.box(p.x,p.y+0.94,p.z+0.08,0.09,0.11,0.02,"e56736")
+				m.post(p)
 				var turn=road.slope(a.s+18)-road.slope(a.s-12)
 				if not kind and absf(turn)>0.29 and side*turn<0 and j%12==6:
 					chevron(m,p,-side)
@@ -276,6 +312,7 @@ func tunnel(m,a,b,k,j,i):
 	m.face(p+stripe,q+stripe,q+stripe_top,p+stripe_top,"ce883e")
 	if j%6==2:
 		m.box(p.x-side*1.37,p.y+4.86,p.z,0.44,0.17,1.5,"ffe7b8")
+		m.lamps.add(p+Vector3(-side*1.37,4.77,0.79),Vector3.RIGHT*2.9,Vector3.UP*2.0,"ffd891bc")
 	if k==0:
 		var end=last*Vector3(-1,1,1)
 		m.face(p+last,q+last,b.rails[1]+end,a.rails[1]+end,"35373a")

@@ -1,23 +1,24 @@
 extends "res://mesh.gd"
-# One opaque batch, one contiguous road mesh and one cutout atlas per chunk.
+# Worker writes only transforms and tint. Upload contiguous buffers on the
+# main thread. Each chunk owns two small independent culling bounds.
 var bed=SurfaceTool.new()
-var leaves=SurfaceTool.new()
-var planted=false
+var leaves=PackedFloat32Array()
+var posts=PackedFloat32Array()
+var lamps=preload("res://halo.gd").new()
 var rows=[]
 
 func _init():
 	super()
 	bed.begin(Mesh.PRIMITIVE_TRIANGLES)
-	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-func finish(tarmac,plants):
+func finish(tarmac):
 	var mesh=st.commit()
 	bed.set_material(tarmac)
 	bed.commit(mesh)
-	if planted:
-		leaves.set_material(plants)
-		leaves.commit(mesh)
 	return mesh
+
+func post(p):
+	posts.append_array(PackedFloat32Array([1,0,0,p.x,0,1,0,p.y,0,0,1,p.z]))
 
 func pavement(a,b):
 	for index in QUAD:
@@ -30,16 +31,11 @@ func pavement(a,b):
 		bed.add_vertex(p)
 
 func card(p,w,h,tile,angle,col):
-	var axis=Vector3(cos(angle),0,sin(angle))*w*0.5
-	var corners=[p-axis,p+axis,p+axis+Vector3.UP*h,p-axis+Vector3.UP*h]
-	var start=Vector2(tile%4,tile/4)
-	var uv=[Vector2(0,1),Vector2(1,1),Vector2(1,0),Vector2.ZERO]
-	for k in QUAD:
-		leaves.set_color(Color(col).darkened(0.21 if k<2 else 0))
-		leaves.set_normal(Vector3.UP)
-		leaves.set_uv((start+uv[k])/Vector2(4,2))
-		leaves.add_vertex(corners[k])
-	planted=true
+	var c=cos(angle)
+	var s=sin(angle)
+	leaves.append_array(PackedFloat32Array([
+		c*w,0,-s,p.x,0,h,0,p.y+h*0.5,s*w,0,c,p.z,
+		col.r,col.g,col.b,tile/8.0]))
 
 func tree(p,f,b,n,nearby=false):
 	var broad=b in [4,5]

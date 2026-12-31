@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_disabled;
+render_mode cull_disabled, diffuse_lambert;
+uniform int tier;
 uniform sampler2D aggregate : repeat_enable, filter_linear_mipmap;
 varying vec3 metre;
 void vertex(){
@@ -13,5 +14,13 @@ void fragment(){
 	float value=(patina.r-0.5)*0.48+grain*0.32+(patina.g-0.5)*0.26;
 	float moss=smoothstep(0.61,0.84,patina.r+grain*0.12);
 	ALBEDO=COLOR.rgb*(0.94+value)*mix(vec3(1.0),vec3(0.83,0.9,0.69),moss);
-	ROUGHNESS=0.91;
+	float metal=step(0.72,COLOR.g)*(1.0-smoothstep(0.01,0.045,abs(COLOR.r-COLOR.b)));
+	ROUGHNESS=clamp(0.9+grain*0.22-metal*0.46,0.32,1.0);
+	METALLIC=metal*0.46;
+	SPECULAR=0.12+0.26*metal;
+	if(tier>0){
+		NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(patina.g-0.5,grain,patina.a-0.5)*(0.14-0.12*metal));
+	}
+	// Warm tube fixtures use their own vertex swatch.
+	EMISSION=vec3(0.68,0.49,0.28)*step(0.99,COLOR.r)*step(0.87,COLOR.g);
 }
