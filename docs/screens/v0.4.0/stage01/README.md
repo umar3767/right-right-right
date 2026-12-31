@@ -1,3 +1,5 @@
+**[Текущий кандидат RC2 с переработанными руками](rc2/README.md)** · [Сравнение RC1 и RC2 в движении](rc2/comparison.mp4)
+
 # Right! Right! Right! · 0.4.0 RC1
 
 Этап 01 на ветке `refinement/0.4.0`. Для личной приёмки. [Сравнения кадров](gallery.md) · [В движении](before.mp4) · [MSAA выкл. и 4×](aaoff.mp4) · [Замеры](performance.md)
