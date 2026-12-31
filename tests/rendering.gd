@@ -54,6 +54,11 @@ func run():
 				check(hand.mesh==source.arms[j][1].mesh and bare.mesh==source.gps.get_node("Palm%d"%j).mesh,"fallback equality")
 				check(hand.material_override.get_shader_parameter("glove") and not bare.material_override.get_shader_parameter("glove"),"role materials")
 				check(signf(hand.basis.determinant())==2*j-1,"mirrored hands")
+				check(hand.material_override!=source.arms[j][1].material_override and hand.material_override!=car.arms[1-j][1].material_override,"independent wrist materials")
+				var plates=0
+				for color in bare.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+					if color.a<0.5: plates+=1
+				check(plates==5*24*5,"five fitted nail plates")
 				for point in hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 					var radial=Vector2(point.x+0.193,point.y).length()-0.193
 					check(Vector2(radial,point.z).length()>=0.01899,"wheel clearance")
@@ -70,6 +75,7 @@ func run():
 					for sign_x in [-1,1]:
 						var key="ui_left" if sign_x<0 else "ui_right"
 						Input.action_press(key)
+						var start_bend=car.arms[1][1].material_override.get_shader_parameter("bend")
 						for tick in 40:
 							var prev=car.arms[1][1].global_position
 							app._physics_process(1.0/60)
@@ -77,9 +83,12 @@ func run():
 							app._process(1.0/60)
 							check(car.arms[1][1].global_position.distance_to(prev)<0.03,"grip continuity")
 							for arm in car.arms:
-								var wrist=arm[1].to_global(Vector3(0.013,-0.022,0.099))
+								var bend=arm[1].material_override.get_shader_parameter("bend")
+								check(bend.length()<0.018,"bounded wrist flexion")
+								var wrist=arm[1].to_global(car.WRIST+Vector3(bend.x,bend.y,0))
 								check(arm[0].to_global(Vector3.UP).distance_to(wrist)<0.0001,"cuff anchor")
 						Input.action_release(key)
+						check(start_bend.distance_to(car.arms[1][1].material_override.get_shader_parameter("bend"))>0.002,"steering flexes wrist")
 						check(is_equal_approx(app.a.wheel,float(sign_x)) and is_equal_approx(car.wheel.rotation.z,-sign_x*1.26),"full lock")
 			await process_frame
 	app.reduce_load(true)

@@ -12,7 +12,7 @@ func _initialize():
 			for i in count:
 				var pos=Vector3(file.get_float(),file.get_float(),file.get_float())
 				var normal=Vector3(file.get_float(),file.get_float(),file.get_float())
-				st.set_color(Color8(file.get_8(),file.get_8(),file.get_8()))
+				st.set_color(Color8(file.get_8(),file.get_8(),file.get_8(),file.get_8()))
 				st.set_normal(normal)
 				st.set_uv(Vector2(pos.x+pos.z*0.7,pos.y+pos.z*0.4)*9)
 				st.add_vertex(pos)

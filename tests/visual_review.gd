@@ -66,6 +66,14 @@ func pictures():
 		app.camera.fov=36
 		app.camera.look_at(app.car.to_global(Vector3(-0.39,0.98,-0.26) if seat_driver else Vector3(0.42,1.025,-0.335)),app.car.global_basis.y)
 		await shot(key+"-detail")
+		if "--hands" in opts:
+			var target=app.car.arms[1][1] if seat_driver else app.car.gps.get_node("Palm1")
+			var center=target.to_global(Vector3(0.012,0,0.032))
+			for i in 3:
+				var offset=[Vector3(-0.04,0.102,0.233),Vector3(0.22,0.105,0.054),Vector3(0.14,0.037,-0.204)][i]
+				app.camera.global_position=center+app.car.global_basis*offset
+				app.camera.look_at(center,app.car.global_basis.y)
+				await shot(key+"-study"+str(i))
 		app.camera.fov=66
 		app.ui.show()
 		if "--quick" in opts: continue

@@ -16,6 +16,7 @@ var mirror_time=-1.0
 var needle
 var wheels=[]
 var arms=[]
+const WRIST=Vector3(0.026,-0.04,0.099)
 var gps
 var traveler
 var home=false
@@ -398,6 +399,7 @@ func grip(parent,glove,side,lod):
 	var hand=MeshInstance3D.new()
 	hand.mesh=load("res://%s%d.res"%["glove" if glove else "palm",lod])
 	var mat=ShaderMaterial.new()
+	mat.resource_local_to_scene=glove
 	mat.shader=preload("res://grip.gdshader")
 	mat.set_shader_parameter("weave",load("res://baked/trim.res"))
 	mat.set_shader_parameter("glove",glove)
@@ -412,12 +414,33 @@ func sleeve(parent,driver):
 	var m=Body.new(resolution)
 	m.band=2
 	var cloth="253347" if driver else "574a41"
-	m.shell([[0,0,0,0.132,0.128,0.061],[0,0.38,0,0.131,0.122,0.058],
-		[0,0.69,0,0.104,0.105,0.049],[0,0.74,0,0.113,0.108,0.052],
-		[0,0.8,0,0.091,0.094,0.044],[0,0.854,0,0.105,0.105,0.05],
-		[0,0.88,0,0.086,0.085,0.04]],cloth)
-	m.shell([[0,0.865,0,0.084,0.087,0.041],[0,0.9,0,0.091,0.091,0.045],
-		[0,0.978,0,0.081,0.083,0.04],[0,1,0,0.076,0.078,0.037]],"191e26" if driver else "413932")
+	# The gathered fabric falls asymmetrically over a tapered knit cuff.
+	var cuff="16191f" if driver else "41362e"
+	var rings=[[0,65],[0.46,60],[0.65,53],[0.7,55],[0.76,47],[0.80,49],
+		[0.835,45],[0.86,50],[0.88,47],[0.89,39],[0.9,39],[0.92,38],[0.98,37],[1,36],[1.008,30],[1.004,20]]
+	var count=12 if resolution==0 else 20
+	var last=[]
+	for k in rings.size():
+		var row=[]
+		var t=float(rings[k][0])
+		for j in count:
+			var a=j*TAU/count
+			var n=Vector3(cos(a),0,-sin(a))
+			var bunch=sin(3*a+k*0.6)+0.6*cos(5*a-0.7*k)
+			var r=rings[k][1]+(2.6 if k<9 else 0.45)*bunch
+			var h=t+(0.009*sin(2*a+k*0.8) if k>1 and k<10 else 0.0)
+			row.append(n*r*0.001+Vector3.UP*h)
+		if k>0:
+			for j in count:
+				var q=(j+1)%count
+				for corner in [Vector2i(j,1),Vector2i(q,1),Vector2i(q,0),Vector2i(j,1),Vector2i(q,0),Vector2i(j,0)]:
+					var i=corner.x
+					var p=row[i] if corner.y else last[i]
+					var axis=row[i]-last[i]
+					var normal=Vector3(p.x,0,p.z).normalized()
+					var slope=axis.dot(normal)/maxf(0.001,0.34*axis.y)
+					m.vertex(p,(normal-Vector3.UP*slope).normalized(),float(i)/count,float(k+corner.y-1)/rings.size(),cloth if k<10 else cuff)
+		last=row
 	return m.put(parent)
 
 func reach(arm,elbow,wrist):
@@ -429,8 +452,8 @@ func occupants(m,driver):
 	for i in [-1,1]:
 		var palm=grip(wheel,true,i,mini(1,resolution) if driver else 0)
 		# Rotate the whole grasp onto the circular rim, just above the spokes.
-		palm.rotate_z(i*0.32)
-		palm.position=Vector3(0.193*i,0,0).rotated(Vector3.BACK,i*0.32)
+		palm.rotate_z(i*0.36)
+		palm.position=Vector3(0.193*i,0,0).rotated(Vector3.BACK,i*0.36)
 		arms.append([sleeve(self,true),palm,shoulder(i)])
 	var px=0.39 if driver else -0.39
 	m.rod(Vector3(px,0.72,0.17),Vector3(px,1.195,0.19),0.23,0.206,"456561")
@@ -444,8 +467,8 @@ func occupants(m,driver):
 	for side in [-1,1]:
 		var palm=grip(gps,false,side,0 if driver else mini(1,resolution))
 		palm.name="Palm%d"%int(side>0)
-		palm.position=Vector3(0.155*side,-0.009,0)
-		reach(sleeve(gps,false),Vector3(side*0.252,-0.274,0.39),palm.transform*Vector3(0.052,-0.084,0.115))
+		palm.position=Vector3(0.155*side,-0.012-side*0.014,0)
+		reach(sleeve(gps,false),Vector3(side*0.269,-0.282,0.39),palm.transform*Vector3(0.057,-0.091,0.120))
 	gps.position=Vector3(0.42,1.044,-0.335)
 	gps.rotation.x=-0.19
 
@@ -496,9 +519,15 @@ func animate(a,wet=0,reduced=false):
 		w.rotation.x=-a.s/0.355
 		w.rotation.y=-a.wheel*0.38 if w.position.z<0 else 0.0
 	for arm in arms:
-		var wrist=wheel.transform*arm[1].transform*Vector3(0.013,-0.022,0.099)
+		var grip_frame=wheel.transform*arm[1].transform
+		var wrist=grip_frame*WRIST
 		var elbow=arm[2]+Vector3((wrist.x-arm[2].x)*0.14,(wrist.y-0.99)*0.17,0)
-		reach(arm[0],elbow,wrist)
+		# Bend the wrist towards the moving elbow in mirrored hand space.
+		# Only the heel and gauntlet move. All contact points stay on the rim.
+		var toward=grip_frame.basis.transposed()*(elbow-wrist).normalized()
+		var bend=Vector2(toward.x,toward.y+0.45).limit_length(0.85)*0.021
+		arm[1].material_override.set_shader_parameter("bend",bend)
+		reach(arm[0],elbow,wrist+grip_frame.basis*Vector3(bend.x,bend.y,0))
 	var sway=0.0 if reduced else 0.003*sin(a.time*3)-0.18*a.travel
 	gps.position.y=1.044+clampf(sway,-0.008,0.008)
 	gps.rotation.z=0 if reduced else -0.12*a.roll

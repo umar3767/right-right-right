@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-if ((Get-Content RELEASE_VERSION) -ne "v0.4.0-rc1") { throw "Version mismatch" }
+if ((Get-Content RELEASE_VERSION) -ne "v0.4.0-rc2") { throw "Version mismatch" }
 $dev = "$HOME/GameDev"
 $env:JAVA_HOME = "$dev/Java/jdk-17.0.21.1+2"
 $env:ANDROID_HOME = "$dev/Android"
@@ -45,7 +45,7 @@ foreach ($scheme in "v2","v3") {
 $info = & aapt.exe dump badging $apk
 $info | Select-String 'package:|uses-permission:|native-code|sdkVersion|targetSdkVersion'
 if ($info -notcontains "native-code: 'arm64-v8a'") { throw "ABI mismatch" }
-if (!($info -like "package: name='games.rrr.right.preview040rc1' versionCode='7' versionName='0.4.0-rc1'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
+if (!($info -like "package: name='games.rrr.right.preview040rc2' versionCode='8' versionName='0.4.0-rc2'*") -or $info -notcontains "sdkVersion:'24'" -or $info -notcontains "targetSdkVersion:'36'") { throw "Package mismatch" }
 $actual = $info | Where-Object { $_ -match "^uses-permission:" } | Sort-Object
 if (Compare-Object @("uses-permission: name='android.permission.INTERNET'", "uses-permission: name='android.permission.VIBRATE'") $actual) { throw "Permission mismatch" }
 $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
