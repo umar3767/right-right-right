@@ -4,7 +4,7 @@
 
 | Stage | Scope | Owner gate |
 |---|---|---|
-| 01 | [Technical foundation: performance, stability, networking](docs/v0.4.0/roadmap/01-technical.md) | **OPEN** |
+| 01 | [Technical foundation: performance, stability, networking](docs/v0.4.0/roadmap/01-technical.md) | **WAITING_FOR_OWNER** · [candidate report](docs/screens/v0.4.0/roadmap/stage01/README.md) |
 | 02 | [Graphics, robotic hands, cabin, world, windshield, light](docs/v0.4.0/roadmap/02-graphics.md) | LOCKED |
 | 03 | [Semi-simulator physics, controls and sound](docs/v0.4.0/roadmap/03-driving-audio.md) | LOCKED |
 | 04 | [Cooperative gameplay, GPS, solo and endless road](docs/v0.4.0/roadmap/04-gameplay.md) | LOCKED |

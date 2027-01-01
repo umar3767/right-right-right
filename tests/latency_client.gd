@@ -78,6 +78,7 @@ func run():
 		RenderingServer.frame_post_draw.connect(frame_drawn)
 		await app.warmup()
 		app.home()
+	print("NET client ready")
 	if not await connect_room():
 		return
 	if not await race(host):
@@ -124,7 +125,7 @@ func connect_room():
 		return false
 	if host:
 		print("NET room ",app.snap.code)
-	return await wait_for(func():return app.snap.ready.size()==2,"two seats",20.0)
+	return await wait_for(func():return app.snap.ready.size()==2,"two seats",90.0)
 
 func race(drives):
 	app.ui.action("ready")

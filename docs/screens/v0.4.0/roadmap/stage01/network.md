@@ -42,3 +42,20 @@ The baseline source also passed the functional headless 50 ms profile using isol
 A concurrent headless suite run exposed a harness race. The timed collision finished the run at tick 55, the host's frozen tick. The guest had frozen at tick 49 and reached the swap check through the results page. The fixture now waits for both clients to confirm a newer tick while still in a live round. This trigger runs after the measured first response, with the same authoritative collision and rematch paths.
 
 The synchronized harness passed all three headless profiles against candidate source `b096ddb906f6fbf388ebbf11cd2dab5ee78e0164`. It exited 0 with `PASS two game clients, latency profiles 50,150,300, rendered=false, reconnect, results, role swap, rematch`. The new runner verifies identical result markers from both clients. The host observed live ticks 78, 83 and 96 after freezing at ticks 75, 80 and 95 respectively. The two result markers then agreed at ticks 83, 93 and 112. Summary and process logs are in `build/stage01-suite/latency-synchronized.log` and `build/network-latency-QCKOnS`.
+
+## Final rendered verification
+
+The final fixture uses a FIFO per relay direction, so equal timer deadlines preserve TCP byte order. It waits for a separate renderer-ready marker before checking lobby entry. The original 20-second lobby budget expired during cold renderer warmup before the relay received a connection. An earlier busy-host run also lost its guest before lobby entry. The available logs do not identify the cause of that earlier disconnect.
+
+The final rendered matrix ran against the game and server sources in `8192074967a543c7fd101929b0b7d5c69f31de2f` on Windows with NVIDIA 621.47. All three profiles passed with both clients frozen on disconnect, resumed in the same run, agreeing on results, swapping roles and completing the rematch. The controller exited 0. The trace samples below start after startup and warmup.
+
+| Nominal RTT (ms) | Driver | Input → send (ms) | Send → simulation (ms) | Simulation → receive, driver / navigator (ms) | Receive → drawn frame, driver / navigator (ms) | Input → drawn frame, driver / navigator (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 50 | Host | 48.2 | 47 | 53 / 44 | 6.8 / 10.3 | 155.5 / 150 |
+| 50 | Guest | 48.2 | 75 | 75 / 79 | 6.9 / 10.2 | 205.9 / 213 |
+| 150 | Host | 47.8 | 84 | 116 / 105 | 6.7 / 4.9 | 254.8 / 242 |
+| 150 | Guest | 32.6 | 79 | 121 / 127 | 3.6 / 3.7 | 236.4 / 242 |
+| 300 | Host | 49.0 | 156 | 227 / 224 | 3.5 / 5.8 | 436.1 / 436 |
+| 300 | Guest | 33.0 | 152 | 214 / 206 | 3.3 / 5.1 | 402.8 / 397 |
+
+The output marker was `PASS two game clients, latency profiles 50,150,300, rendered=true, reconnect, results, role swap, rematch`. Local summary and per-process traces are in `build/stage01-final/latency-final-rendered.log` and `build/network-latency-AeNBpw/`.

@@ -25,15 +25,19 @@ function listen(server) {
 
 async function relay(upstreamPort, rtt, phase) {
   const connections = new Set()
-  const observations = { up: [], down: [] }
+  const observations = { up: [], down: [], closed: [] }
   let unavailableUntil = 0
   let serial = 0
   const server = createServer(front => {
     front.setNoDelay(true)
     front.pause()
+    const connection = ++serial
     let back
+    let disposed = false
     const timers = new Set()
     const dispose = () => {
+      if (disposed) return
+      disposed = true
       connections.delete(dispose)
       for (const timer of timers) clearTimeout(timer)
       front.destroy()
@@ -47,26 +51,39 @@ async function relay(upstreamPort, rtt, phase) {
       timers.add(timer)
     }
     function forward(source, target, direction, base, jitter) {
-      let lastDue = 0
-      let index = phase + serial
+      const queue = []
+      let index = phase + connection
+      function flush() {
+        if (target.destroyed) return
+        const now = performance.now()
+        while (queue.length && queue[0].due <= now) {
+          const sample = queue.shift()
+          observations[direction].push(now - sample.received)
+          target.write(sample.buffer)
+        }
+        if (queue.length) later(flush, Math.ceil(queue[0].due - now))
+      }
       source.on('data', buffer => {
         const now = performance.now()
-        // TCP buffers retain stream order when a later sample has less jitter.
-        lastDue = Math.max(lastDue, now + base + jitter[index++ % jitter.length])
-        later(() => {
-          if (target.destroyed) return
-          observations[direction].push(performance.now() - now)
-          target.write(buffer)
-        }, Math.ceil(lastDue - now))
+        // One timer per direction preserves byte order at equal deadlines.
+        const due = Math.max(queue.at(-1)?.due ?? 0, now + base + jitter[index++ % jitter.length])
+        queue.push({ received: now, due, buffer })
+        if (queue.length === 1) later(flush, Math.ceil(due - now))
       })
     }
+    function reportClose(endpoint, error) {
+      if (disposed) return
+      observations.closed.push({ connection, endpoint, error: error?.code ?? null })
+      dispose()
+    }
     connections.add(dispose)
-    front.on('error', dispose).on('close', dispose)
+    front.on('error', error => reportClose('client', error))
+    front.on('close', () => reportClose('client'))
     const connect = () => {
-      serial++
       back = createConnection({ host: loopback, port: upstreamPort })
       back.setNoDelay(true)
-      back.on('error', dispose).on('close', dispose)
+      back.on('error', error => reportClose('server', error))
+      back.on('close', () => reportClose('server'))
       forward(front, back, 'up', Math.round(rtt * 0.36), [0, 7, -4, 3, -6])
       forward(back, front, 'down', Math.round(rtt * 0.64), [9, -7, 2, -10, 5])
       front.resume()
@@ -119,6 +136,8 @@ function runGodot(label, rtt, script, options, extraEnv) {
         result.events.set(key, { wall: Number(mark[3]), mono: Number(mark[4]) })
       } else if (line.startsWith('NET room ')) {
         result.room = line.slice('NET room '.length)
+      } else if (line === 'NET client ready') {
+        result.clientReady = true
       } else if (line === 'NET drop ready') {
         result.dropReady = true
       } else if (/^NET recovery \d+ \d+$/.test(line)) {
@@ -228,8 +247,10 @@ async function runProfile(rtt) {
       return proc
     }
     const host = client('host', relays[0])
+    await waitFor(children, () => host.clientReady, 'host startup and renderer warmup', 75)
     await waitFor(children, () => host.room, 'host lobby', 20)
     const guest = client('guest', relays[1], host.room)
+    await waitFor(children, () => guest.clientReady, 'guest startup and renderer warmup', 75)
     await waitFor(children, () => host.dropReady && guest.dropReady, 'both clients to enter disconnect check', 35)
     relays[1].disconnect()
     // The collision fixture can run only after both clients see a newer live
@@ -247,6 +268,9 @@ async function runProfile(rtt) {
         upstream: describe(route.observations.up), downstream: describe(route.observations.down),
       }))
     }
+  } catch (error) {
+    console.error(JSON.stringify({ rtt_target_ms: rtt, relay_closes: relays.map(route => route.observations.closed) }))
+    throw error
   } finally {
     for (const proc of children) {
       if (proc.code === null) proc.child.kill()
