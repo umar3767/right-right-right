@@ -18,6 +18,11 @@ func _initialize():
 	run.call_deferred()
 
 func run():
+	if "--reconnect-only" in OS.get_cmdline_user_args():
+		recovery()
+		print("reconnect checks=",count," failures=",failures)
+		quit(int(failures>0))
+		return
 	var weather_changes=0
 	var transitions={}
 	var structures={}
@@ -74,6 +79,7 @@ func run():
 	await process_frame
 	physics()
 	network()
+	recovery()
 	print("extended checks=",count," failures=",failures)
 	quit(int(failures>0))
 
@@ -225,3 +231,54 @@ func network():
 	hub.advance(30.01)
 	check(hub.enter(4,"b",{ver=Road.VERSION,op="resume",code=code,token=resume})=="code","timeout")
 	check(Rooms.new().enter(5,"b",{ver=Road.VERSION,op="resume",code=code,token=resume})=="code","restart")
+
+func recovery():
+	var hub=Rooms.new()
+	check(hub.enter(1,"host",{ver=Road.VERSION,op="create"})=="","recovery host")
+	var code=hub.users[1].code
+	check(hub.enter(2,"guest",{ver=Road.VERSION,op="join",code=code})=="","recovery guest")
+	var original={ver=Road.VERSION,op="resume",code=code,token=hub.users[2].resume,session=hub.users[2].session}
+	check(hub.command(2,{op="ready",seq=1,session=original.session}),"ready before disconnect")
+	var legacy=original.duplicate()
+	legacy.erase("session")
+	hub.drop(2)
+	check(hub.enter(3,"guest",legacy)=="","legacy resume with current token")
+	check(hub.enter(4,"other",original)=="expired","occupied seat rejects even valid credentials")
+	# The client did not receive the rotated credentials from this attempt.
+	hub.advance(10)
+	hub.drop(3)
+	check(hub.enter(4,"other",legacy)=="expired","prior token alone cannot restore")
+	var wrong=original.duplicate()
+	wrong.session=hub.users[1].session
+	check(hub.enter(4,"other",wrong)=="expired","other participant session cannot restore")
+	wrong.session=[]
+	check(hub.enter(4,"other",wrong)=="expired","invalid session proof cannot restore")
+	check(hub.enter(9,"other",{ver=Road.VERSION,op="create"})=="","separate room created")
+	wrong.code=hub.users[9].code
+	wrong.session=original.session
+	hub.drop(9)
+	check(hub.enter(4,"other",wrong)=="expired","prior credentials are restricted to their room")
+	check(hub.enter(4,"guest",original)=="","lost auth can restore again")
+	if not hub.users.has(4):
+		return
+	check(hub.snapshot(4).slot==1 and hub.snapshot(4).ready[1] and hub.rooms[code].players.size()==2,"same seat and readiness")
+	var received={ver=Road.VERSION,op="resume",code=code,token=hub.users[4].resume,session=hub.users[4].session}
+	hub.drop(4)
+	check(hub.enter(5,"guest",received)=="","resume with last delivered auth")
+	hub.drop(5)
+	check(hub.enter(6,"other",original)=="expired","superseded credentials cannot restore")
+	check(hub.enter(6,"guest",received)=="","last delivered auth retained through lost reply")
+	if not hub.users.has(6):
+		return
+	var current=hub.users[6].session
+	check(not hub.command(6,{op="ping",seq=1,session=received.session}),"stale session rejected")
+	check(not hub.command(6,{op="setup",seq=1,session=current,b=1,d=2}),"guest authority preserved")
+	check(hub.command(6,{op="ping",seq=2,session=current}),"new auth acknowledged")
+	var acknowledged={ver=Road.VERSION,op="resume",code=code,token=hub.users[6].resume,session=current}
+	hub.drop(6)
+	check(hub.enter(7,"other",received)=="expired","acknowledgement retires prior credentials")
+	hub.advance(29)
+	check(hub.enter(7,"guest",acknowledged)=="","acknowledgement permits a fresh recovery window")
+	hub.drop(7)
+	hub.advance(1)
+	check(hub.enter(8,"guest",acknowledged)=="code","lost reply keeps the exact original expiry")

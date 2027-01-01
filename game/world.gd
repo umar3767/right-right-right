@@ -20,6 +20,9 @@ var spare=[]
 var worker=Thread.new()
 var building=null
 var detail=1
+# Optional benchmark counters in microseconds: worker wait, synchronous build, mesh commit.
+var trace_stream=false
+var stream_times=Vector3.ZERO
 
 func setup(r,quality):
 	road=r
@@ -70,6 +73,7 @@ func atmosphere(a,haze,wet,light):
 	sky.set_shader_parameter("climate",Vector3(light,wet,road.mix_at([0.04,0.15,-0.046,0.091,-0.04,-0.07],a.s)))
 
 func stream(s,immediate=false):
+	if trace_stream: stream_times=Vector3.ZERO
 	var index=floori(s/48)
 	if index*48==origin and building==null and chunks.size()==reach+3:
 		return
@@ -80,7 +84,9 @@ func stream(s,immediate=false):
 			spare.append(chunks[k])
 			chunks.erase(k)
 	if building!=null and (immediate or not worker.is_alive() or abs(building-index)<=1):
+		var started=Time.get_ticks_usec() if trace_stream else 0
 		var data=worker.wait_to_finish()
+		if trace_stream: stream_times.x+=Time.get_ticks_usec()-started
 		if building>=index-2 and building<=index+reach:
 			chunks[building]=install(data)
 		building=null
@@ -88,16 +94,23 @@ func stream(s,immediate=false):
 	for i in range(index-1,index+reach+1)+[index-2]:
 		if not chunks.has(i):
 			if immediate or abs(i-index)<=1:
-				chunks[i]=install(make_chunk(i))
+				chunks[i]=build_now(i)
 			elif building==null:
 				building=i
 				if worker.start(make_chunk.bind(i))!=OK:
 					building=null
-					chunks[i]=install(make_chunk(i))
+					chunks[i]=build_now(i)
 		if chunks.has(i):
 			chunks[i].position.z=origin-i*48
 
+func build_now(index):
+	var started=Time.get_ticks_usec() if trace_stream else 0
+	var batch=make_chunk(index)
+	if trace_stream: stream_times.y+=Time.get_ticks_usec()-started
+	return install(batch)
+
 func install(batch):
+	var started=Time.get_ticks_usec() if trace_stream else 0
 	var node=MeshInstance3D.new() if spare.is_empty() else spare.pop_back()
 	node.mesh=batch.finish(tarmac)
 	instances(node,0,leaf_mesh,batch.leaves)
@@ -109,6 +122,7 @@ func install(batch):
 	if not node.get_parent():
 		add_child(node)
 	node.visible=true
+	if trace_stream: stream_times.z+=Time.get_ticks_usec()-started
 	return node
 
 func instances(parent,slot,mesh,data):

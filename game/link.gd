@@ -3,6 +3,7 @@ const URL="wss://road-rc4-candidate.up.railway.app/"
 var ws
 var session=""
 var token=""
+var resume_session=""
 var code=""
 var seq=0
 var auth={}
@@ -70,6 +71,7 @@ func poll(dt):
 			if auth.op!="create" and m.code!=code: return {error="bad"}
 			session=m.session
 			token=m.token
+			resume_session=m.session
 			code=m.code
 			lost=0
 			retry=0
@@ -102,7 +104,7 @@ func poll(dt):
 		lost+=dt
 		retry-=dt
 		if retry<=0 and (closed or last>timeout):
-			auth={op="resume",code=code,token=token,ver=preload("res://road.gd").VERSION}
+			auth={op="resume",code=code,token=token,session=resume_session,ver=preload("res://road.gd").VERSION}
 			connect_now()
 			retry=1.25
 	return result

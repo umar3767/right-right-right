@@ -30,9 +30,11 @@ var drops
 var glass
 var muddy=false
 var resolution=1
+var driver_view=true
 
 func build(garage,driver=true,difficulty=1,quality=1):
 	home=garage
+	driver_view=driver
 	muddy=not garage and driver
 	resolution=quality
 	var name_key="garage" if garage else ("driver" if driver else "navigator")+str(mini(1,quality))
@@ -84,6 +86,11 @@ func surfaces(tier):
 	set_detail(tier)
 
 func set_detail(tier):
+	var lod=mini(1,tier)
+	if lod!=mini(1,resolution) and not home:
+		for i in arms.size():
+			var hand=arms[i][1] if driver_view else gps.get_node("Palm%d"%i)
+			apply_grip_lod(hand,driver_view,lod)
 	resolution=tier
 	if finish: finish.set_shader_parameter("tier",tier)
 	Halo.tune(halos,tier)
@@ -97,6 +104,7 @@ func headlights(energy):
 # The bake and source-only fallback share exactly the same geometry.
 func construct(garage,driver,quality):
 	home=garage
+	driver_view=driver
 	resolution=quality
 	var m=Body.new(quality)
 	m.band=1
@@ -397,9 +405,8 @@ func shoulder(i):
 
 func grip(parent,glove,side,lod):
 	var hand=MeshInstance3D.new()
-	hand.mesh=load("res://%s%d.res"%["glove" if glove else "palm",lod])
 	var mat=ShaderMaterial.new()
-	mat.resource_local_to_scene=glove
+	mat.resource_local_to_scene=true
 	if glove:
 		mat.shader=preload("res://grip.gdshader")
 		mat.set_shader_parameter("weave",load("res://baked/trim.res"))
@@ -407,15 +414,25 @@ func grip(parent,glove,side,lod):
 	else:
 		mat.shader=preload("res://navigator/skin.gdshader")
 		mat.set_shader_parameter("skin",load("res://navigator/hand_Co.jpeg"))
-		if lod>0:
-			mat.set_shader_parameter("relief",load("res://navigator/hand_No.png"))
-			mat.set_shader_parameter("roughness_map",load("res://navigator/hand_Ro.jpeg"))
-	mat.set_shader_parameter("detail",lod>0)
 	hand.material_override=mat
+	apply_grip_lod(hand,glove,lod)
 	parent.add_child(hand)
 	hand.scale.x=side
 	hand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return hand
+
+func apply_grip_lod(hand,glove,lod):
+	var mat:ShaderMaterial=hand.material_override
+	if not mat.resource_local_to_scene:
+		# Baked scenes made before runtime LOD shared the navigator material.
+		mat=mat.duplicate()
+		mat.resource_local_to_scene=true
+		hand.material_override=mat
+	hand.mesh=load("res://%s%d.res"%["glove" if glove else "palm",lod])
+	mat.set_shader_parameter("detail",lod>0)
+	if not glove:
+		mat.set_shader_parameter("relief",load("res://navigator/hand_No.png") if lod>0 else null)
+		mat.set_shader_parameter("roughness_map",load("res://navigator/hand_Ro.jpeg") if lod>0 else null)
 
 func sleeve(parent,driver):
 	var m=Body.new(resolution)

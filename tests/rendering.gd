@@ -42,6 +42,40 @@ func check_navigator(hand,detail):
 			if p.z< -0.030: rear+=1
 	check(front>2 and rear>20,"contact on both sides of GPS")
 
+func check_grip_tier(car,driver,tier):
+	var glove_lod=mini(tier,1) if driver else 0
+	var palm_lod=0 if driver else mini(tier,1)
+	for i in 2:
+		var glove=car.arms[i][1]
+		var palm=car.gps.get_node("Palm%d"%i)
+		check(glove.mesh.resource_path=="res://glove%d.res"%glove_lod,"driver grip mesh tier")
+		check(glove.material_override.get_shader_parameter("detail")==bool(glove_lod),"driver grip material tier")
+		check(palm.mesh.resource_path=="res://palm%d.res"%palm_lod,"navigator grip mesh tier")
+		var skin=palm.material_override
+		check(skin.get_shader_parameter("detail")==bool(palm_lod),"navigator grip material tier")
+		check((skin.get_shader_parameter("relief")!=null)==bool(palm_lod),"navigator relief tier")
+		check((skin.get_shader_parameter("roughness_map")!=null)==bool(palm_lod),"navigator roughness tier")
+
+func check_grip_switch(app,source,driver):
+	var car=app.car
+	var sibling=preload("res://car.gd").new()
+	sibling.build(false,driver,2,2)
+	source.surfaces(2)
+	var grips=[]
+	for model in [car,source]:
+		for i in 2:
+			for hand in [model.arms[i][1],model.gps.get_node("Palm%d"%i)]:
+				grips.append([hand,hand.get_parent(),hand.transform])
+	for tier in [0,0,1,2]:
+		app.render_tier(tier)
+		source.set_detail(tier)
+		check_grip_tier(car,driver,tier)
+		check_grip_tier(source,driver,tier)
+		check_grip_tier(sibling,driver,2)
+		for entry in grips:
+			check(entry[0].get_parent()==entry[1] and entry[0].transform==entry[2],"quality switch preserves grip pose")
+	sibling.free()
+
 func run():
 	var app=load("res://main.tscn").instantiate()
 	root.add_child(app)
@@ -98,6 +132,9 @@ func run():
 				for point in hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 					var radial=Vector2(point.x+0.193,point.y).length()-0.193
 					check(Vector2(radial,point.z).length()>=0.01899,"wheel clearance")
+			if q==2:
+				check_grip_switch(app,source,driver)
+			check_grip_tier(car,driver,q)
 			source.free()
 			if driver:
 				app.focused=true
@@ -127,6 +164,7 @@ func run():
 			await process_frame
 	app.reduce_load(true)
 	check(root.msaa_3d==0 and not app.car.halos.visible and app.world.detail==0,"fallback")
+	check_grip_tier(app.car,false,0)
 	app.queue_free()
 	await create_timer(0.3).timeout
 	print("rendering checks=",checks," failures=",failures)

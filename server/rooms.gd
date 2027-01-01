@@ -51,15 +51,26 @@ func enter(id,ip,m):
 	if m.op=="resume":
 		if not m.get("token") is String:
 			return "expired"
+		var proof=m.get("session")
 		for u in r.players:
-			if u.id==0 and now<u.until and u.resume==m.get("token"):
+			if u.id!=0 or now>=u.until:
+				continue
+			if u.resume==m.token:
+				# Receipt of the newest token identifies the credentials to retain
+				# if the next auth response is lost.
+				u.previous_resume=u.resume
+				u.previous_session=u.session
 				p=u
+				break
+			if proof is String and not u.previous_resume.is_empty() and u.previous_resume==m.token and u.previous_session==proof:
+				p=u
+				break
 		if p==null:
 			return "expired"
 	elif m.op in ["create","join"]:
 		if r.players.size()>=2 or r.mode!="lobby":
 			return "full"
-		p = {slot=r.players.size(),ready=false,code=c,paused=false}
+		p = {slot=r.players.size(),ready=false,code=c,paused=false,previous_resume="",previous_session="",until=0.0}
 		r.players.append(p)
 	else:
 		return "bad"
@@ -67,7 +78,6 @@ func enter(id,ip,m):
 	p.session=token()
 	p.resume=token()
 	p.seq=-1
-	p.until=0
 	p.last=now
 	users[id]=p
 	r.updated=now
@@ -132,10 +142,16 @@ func command(id,m):
 			r.warn=m.kind
 			r.warn_until=now+2.0
 		"ping":
-			return true
+			pass
 		_:
 			return false
-	r.updated=now
+	# A valid command proves the client received the replacement session.
+	if p.until>0.0:
+		p.previous_resume=""
+		p.previous_session=""
+		p.until=0.0
+	if m.op!="ping":
+		r.updated=now
 	return true
 
 func paused(r):
@@ -149,7 +165,8 @@ func drop(id):
 	if users.has(id):
 		var p=users[id]
 		p.id=0
-		p.until=now+30
+		if p.until==0.0:
+			p.until=now+30
 		users.erase(id)
 		var r=rooms[p.code]
 		if r.game:

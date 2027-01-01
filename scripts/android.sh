@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${JAVA_HOME:?}" "${ANDROID_HOME:?}"
-test "$(cat RELEASE_VERSION)" = v0.4.0-rc3
+test "$(cat RELEASE_VERSION)" = v0.4.0-rc4
 root="$HOME/.local/share/godot/export_templates/4.8.stable"
 config="$HOME/.config/godot"
 mkdir -p "$root" "$config" build
@@ -31,7 +31,7 @@ aapt dump badging "$apk" > build/manifest.txt
 grep -Fx "native-code: 'arm64-v8a'" build/manifest.txt
 grep -Fx "sdkVersion:'24'" build/manifest.txt
 grep -Fx "targetSdkVersion:'36'" build/manifest.txt
-grep -F "package: name='games.rrr.right.preview040rc3' versionCode='9' versionName='0.4.0-rc3'" build/manifest.txt
+grep -F "package: name='games.rrr.right.preview040rc4' versionCode='10' versionName='0.4.0-rc4'" build/manifest.txt
 diff -u <(printf "uses-permission: name='android.permission.%s'\n" INTERNET VIBRATE) <(grep '^uses-permission:' build/manifest.txt | LC_ALL=C sort)
 godot --headless --path game --export-release Windows "$PWD/build/RightRightRight.exe" 2>&1 | tee build/windows.log
 ! grep -E '(SCRIPT ERROR|^ERROR:)' build/windows.log || exit 1

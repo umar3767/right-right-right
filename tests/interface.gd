@@ -40,8 +40,10 @@ func run():
 	touch(2,rect.get_center(),false,true)
 	check(app.page=="home","cancelled press")
 	settings()
+	save_failure()
 	inputs()
 	devices()
+	interpolation()
 	print("interface checks=",checks," failures=",failures)
 	app.queue_free()
 	await process_frame
@@ -97,6 +99,56 @@ func settings():
 	app.graphics()
 	app.options()
 
+func save_failure():
+	var original=app.preferences_path
+	app.preferences_path="user://stage01-save-test.cfg"
+	var blocked="%s.%d.tmp"%[app.preferences_path,OS.get_process_id()]
+	app.best=2147
+	check(app.options()==OK,"write settings and record")
+	var before=FileAccess.get_file_as_string(app.preferences_path)
+	check(DirAccess.make_dir_absolute(blocked)==OK,"inject unwritable temporary path")
+	app.best=2784
+	check(app.options()!=OK and app.preferences_error!=OK,"surface storage failure")
+	check(app.best==2784 and FileAccess.get_file_as_string(app.preferences_path)==before,"preserve in-memory and on-disk record")
+	check(DirAccess.remove_absolute(blocked)==OK,"release injected failure")
+	check(app.options()==OK and app.preferences_error==OK,"retry saves and clears warning")
+	var recovered=ConfigFile.new()
+	check(recovered.load(app.preferences_path)==OK and recovered.get_value("records","best")==2784,"replacement loads complete record")
+	var last=FileAccess.get_file_as_string(app.preferences_path)
+	app.preferences_load_error=ERR_FILE_CANT_READ
+	app.preferences_error=ERR_FILE_CANT_READ
+	app.best=9999
+	check(app.options()==ERR_FILE_CANT_READ and FileAccess.get_file_as_string(app.preferences_path)==last,"preserve source after a load failure")
+	app.preferences_load_error=OK
+	app.preferences_error=OK
+	DirAccess.remove_absolute(app.preferences_path)
+	app.best=0
+	app.preferences_path=original
+
+func interpolation():
+	app.driver=false
+	app.focused=true
+	app.ride(502)
+	app.set_physics_process(true)
+	app.a.s=47.98
+	app.a.x=app.sim.road.x(app.a.s)
+	app.a.v=8.0
+	app._physics_process(1.0/60)
+	var authoritative=app.a.duplicate()
+	check(authoritative.s>48.0,"advance the fixed step across a chunk edge")
+	for fraction in [0.0,0.25,0.5,0.75,1.0]:
+		var pose=app.render_pose(fraction)
+		check(is_equal_approx(pose.s,lerpf(47.98,authoritative.s,fraction)),"sample continuous pose across origin edge")
+	check(app.a==authoritative,"render interpolation leaves simulation state intact")
+	app.back()
+	check(app.render_pose(0.0).s==authoritative.s,"pause uses latest pose")
+	app.back()
+	check(app.render_pose(0.0).s==authoritative.s,"resume clears prior pose")
+	app.ride(503)
+	check(app.render_pose(0.0).s==0.0,"ride reset cannot interpolate from previous route")
+	app.set_physics_process(false)
+	app.home()
+
 func key(k):
 	var e=InputEventKey.new()
 	e.keycode=k
@@ -113,6 +165,8 @@ func inputs():
 	check(app.page=="settings","keyboard")
 	ui.action("credits")
 	check(app.page=="credits","model attribution")
+	check(FileAccess.get_file_as_string("res://notices/godot-license.txt").contains("Godot Engine contributors"),"engine license")
+	check(FileAccess.get_file_as_string("res://notices/godot-copyright.txt").contains("License:"),"engine dependencies")
 	app.back()
 	check(app.page=="settings","return from attribution")
 	ui.last_page="settings"

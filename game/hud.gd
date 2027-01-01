@@ -18,6 +18,8 @@ var gps=preload("res://gps.gd").new()
 var drag_points={}
 var before_drag={}
 var instruments=[]
+var trace_draw=false
+var draw_us=0
 
 func reset():
 	# A resize or focus loss can replace the touch-up on Android.
@@ -58,6 +60,7 @@ func refresh():
 
 func _draw():
 	if not app: return
+	var started=Time.get_ticks_usec() if trace_draw else 0
 	begin()
 	if app.page=="run":
 		if scene=="run": driving()
@@ -65,6 +68,12 @@ func _draw():
 	elif app.page=="settings": settings()
 	elif app.page=="credits": credits()
 	else: menu()
+	if app.preferences_error!=OK:
+		var width=minf(470,safe.size.x-24)
+		var notice=Rect2(safe.get_center().x-width*0.5,safe.end.y-48,width,36)
+		draw_rect(notice,Color("10171bef"))
+		caption(t("Не удалось сохранить или загрузить данные","Could not save or load local data"),notice,19,GOLD)
+	if trace_draw: draw_us=Time.get_ticks_usec()-started
 
 func menu():
 	var r=app.snap
@@ -227,6 +236,22 @@ func credits():
 	]
 	for i in lines.size():
 		caption(lines[i],Rect2(x,top+(153+42*i)*unit,w,40*unit),21,PAPER if i%2==0 else MUTED)
+	button(Rect2(x,top+403*unit,minf(w,390),57*unit),t("Лицензии Godot и библиотек","Godot and library licenses"),"notices")
+
+func show_notices():
+	var dialog=AcceptDialog.new()
+	dialog.title=t("Лицензии Godot и библиотек","Godot and library licenses")
+	dialog.exclusive=true
+	var text=TextEdit.new()
+	text.editable=false
+	text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	for file in ["godot-license.txt","godot-copyright.txt"]:
+		text.text+=FileAccess.get_file_as_string("res://notices/"+file)+"\n\n"
+	dialog.add_child(text)
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(minf(safe.size.x-36,900),minf(safe.size.y-36,520)))
 
 func settings():
 	var o=app.pref
@@ -585,6 +610,7 @@ func action(op,step=1):
 func dispatch(op):
 	match op:
 		"quit": app.shutdown()
+		"notices": show_notices()
 		"practice_swap":
 			app.home()
 			app.driver=not app.driver

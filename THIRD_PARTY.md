@@ -68,7 +68,7 @@ Add any additional runtime dependency or licensed asset here before release.
 
 ## Runtime and build
 
-- [Godot 4.8 stable](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and corresponding export templates, [MIT license and notices](https://godotengine.org/license/). Godot Engine copyright 2014–present Godot Engine contributors and 2007–2014 Juan Linietsky, Ariel Manzur. Bundled dependencies and font notices are listed in the [engine copyright file](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt).
+- [Godot 4.8 stable](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and corresponding export templates, [MIT license and notices](https://godotengine.org/license/). Both exports include the unmodified [engine license](game/notices/godot-license.txt) and [engine dependency and font notices](game/notices/godot-copyright.txt) from the Godot 4.8-stable tag. Open Settings → Model credits → Godot and library licenses to read them offline.
 - Server container uses [Debian bookworm](https://www.debian.org/legal/licenses/) and its packaged [nginx](https://nginx.org/LICENSE), tools and libraries. Installed package notices remain under /usr/share/doc in the image.
 - Android SDK, OpenJDK and Node.js are development tools. No add-on packages, external art, voice, music, tracker or ad SDK was added. The game creates geometry, the windshield mask, material texture and WAV data procedurally. The launcher icon is original SVG.
 

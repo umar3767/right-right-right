@@ -184,6 +184,16 @@ func run():
 		stale.poll()
 		if not await wait_for(func():return not other.link or (other.link.lost==0 and not other.waiting),"retry occupied seat"): return
 		check(other.page=="run" and not other.driver,"late seat recovery")
+		if not other.link:
+			quit(1)
+			return
+		other.set_process(false)
+		other.link.ws.close(4002,"test disconnect before auth")
+		if not await lose_restore_reply(other.link): return
+		if not await lose_restore_reply(other.link): return
+		other.set_process(true)
+		if not await wait_for(func():return not other.link or (not app.waiting and not other.waiting and other.link.lost==0),"resume after two lost auth replies"): return
+		check(other.page=="run" and not other.driver and other.a.seed==app.a.seed and other.snap.slot==1,"same navigator after lost auth")
 		app.home()
 		if not await wait_for(func():return other.page=="error","leave"): return
 	app.queue_free()
@@ -193,6 +203,28 @@ func run():
 		await process_frame
 	print("client failures=",failed," online=","--online" in OS.get_cmdline_user_args())
 	quit(int(failed>0))
+
+func lose_restore_reply(peer):
+	# Stop just after Link sends resume, before it can consume the reply.
+	if not await wait_for(func():
+		peer.poll(1.0/60)
+		return peer.sent and peer.auth.op=="resume" and peer.session.is_empty() and peer.ws.get_ready_state()==WebSocketPeer.STATE_OPEN,
+		"resume request sent"): return false
+	if not await wait_for(func():
+		peer.ws.poll()
+		return peer.ws.get_available_packet_count()>0,
+		"server sent replacement auth"): return false
+	var discarded=JSON.parse_string(peer.ws.get_packet().get_string_from_utf8())
+	var is_auth=discarded is Dictionary and peer.valid_key(discarded.get("session")) and peer.valid_key(discarded.get("token")) and discarded.token!=peer.token
+	check(is_auth,"test drops replacement auth before Link receives it")
+	if not is_auth:
+		quit(1)
+		return false
+	peer.ws.close(4002,"test lost auth reply")
+	return await wait_for(func():
+		peer.ws.poll()
+		return peer.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and app.waiting,
+		"disconnect observed after auth loss")
 
 func compare_gps(driver,nav):
 	var g=nav.ui.gps
