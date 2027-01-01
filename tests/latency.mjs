@@ -2,7 +2,7 @@
 // GODOT=<console binary> node tests/latency.mjs [--headless]
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { createWriteStream, mkdirSync, mkdtempSync } from 'node:fs'
+import { createWriteStream, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -121,6 +121,9 @@ function runGodot(label, rtt, script, options, extraEnv) {
         result.room = line.slice('NET room '.length)
       } else if (line === 'NET drop ready') {
         result.dropReady = true
+      } else if (/^NET recovery \d+ \d+$/.test(line)) {
+        result.recovered = true
+        console.log(label, line)
       } else if (line.startsWith('NET finish ')) {
         result.finish = line.slice('NET finish '.length)
         console.log(label, line)
@@ -207,8 +210,9 @@ async function runProfile(rtt) {
   const serverPort = await listen(probe)
   await new Promise(done => probe.close(done))
   try {
+    const finishSignal = resolve(scratch, `${rtt}-finish`)
     const server = runGodot('server', rtt, 'latency_server.gd', ['--headless'], {
-      GAME_PORT: String(serverPort), ROAD_PROXY: '1',
+      GAME_PORT: String(serverPort), RRR_NET_FINISH_SIGNAL: finishSignal,
     })
     children.push(server)
     await waitFor(children, () => server.listening, 'server', 10)
@@ -228,6 +232,10 @@ async function runProfile(rtt) {
     const guest = client('guest', relays[1], host.room)
     await waitFor(children, () => host.dropReady && guest.dropReady, 'both clients to enter disconnect check', 35)
     relays[1].disconnect()
+    // The collision fixture can run only after both clients see a newer live
+    // simulation tick. A wall-clock delay can expire before either peer sees it.
+    await waitFor(children, () => host.recovered && guest.recovered, 'both clients to observe resumed play', 20)
+    writeFileSync(finishSignal, '')
     await waitFor(children, () => host.code === 0 && guest.code === 0, 'both clients to exit', 45)
     assert(host.pass && guest.pass, 'missing client completion markers')
     assert(host.finish && host.finish === guest.finish, 'clients disagree on authoritative result')

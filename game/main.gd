@@ -363,7 +363,9 @@ func _notification(what):
 		back()
 
 func back():
-	if page=="run":
+	if is_instance_valid(ui.notices_dialog):
+		ui.close_notices()
+	elif page=="run":
 		if waiting or (partner_pause and not paused): return
 		if ui.big:
 			ui.action("mapclose")

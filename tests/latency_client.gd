@@ -161,7 +161,7 @@ func recover():
 		printerr("FAIL disconnect advanced a frozen run")
 		quit(1)
 		return false
-	if not await wait_for(func():return not app.waiting and int(app.a.tick)>held_tick,"recover",15.0):
+	if not await wait_for(func():return app.page=="run" and not app.waiting and int(app.a.tick)>held_tick,"recover",15.0):
 		return false
 	if int(app.a.seed)!=seed or app.driver!=host:
 		printerr("FAIL reconnect changed seed or role")

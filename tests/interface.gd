@@ -167,6 +167,11 @@ func inputs():
 	check(app.page=="credits","model attribution")
 	check(FileAccess.get_file_as_string("res://notices/godot-license.txt").contains("Godot Engine contributors"),"engine license")
 	check(FileAccess.get_file_as_string("res://notices/godot-copyright.txt").contains("License:"),"engine dependencies")
+	ui.area()
+	ui.show_notices()
+	check(is_instance_valid(ui.notices_dialog),"engine notices modal")
+	app.back()
+	check(ui.notices_dialog==null and app.page=="credits","back closes notices before credits")
 	app.back()
 	check(app.page=="settings","return from attribution")
 	ui.last_page="settings"

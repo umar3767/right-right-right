@@ -15,7 +15,8 @@ var observed_game
 var run_number := 0
 var observed_motion := false
 var observed_wait := false
-var finish_at := 0
+var fixture_finished := false
+var finish_signal := OS.get_environment("RRR_NET_FINISH_SIGNAL")
 
 func _initialize():
 	hub=SeededRooms.new()
@@ -37,13 +38,12 @@ func _physics_process(dt):
 			observed_motion=true
 			var now=Time.get_ticks_usec()
 			print("NET trace ",run_number," simulation ",roundi(Time.get_unix_time_from_system()*1000000)," ",now)
-		if run_number!=1:
+		if run_number!=1 or fixture_finished:
 			continue
 		if hub.frozen(room):
 			observed_wait=true
-		elif observed_wait and not finish_at:
-			finish_at=Time.get_ticks_msec()+1500
-		elif finish_at and Time.get_ticks_msec()>=finish_at:
+		elif observed_wait and not finish_signal.is_empty() and FileAccess.file_exists(finish_signal):
+			fixture_finished=true
 			game.impact(20.0)
 			print("NET fixture authoritative collision")
 	return false

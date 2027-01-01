@@ -20,6 +20,7 @@ var before_drag={}
 var instruments=[]
 var trace_draw=false
 var draw_us=0
+var notices_dialog:AcceptDialog
 
 func reset():
 	# A resize or focus loss can replace the touch-up on Android.
@@ -239,19 +240,26 @@ func credits():
 	button(Rect2(x,top+403*unit,minf(w,390),57*unit),t("Лицензии Godot и библиотек","Godot and library licenses"),"notices")
 
 func show_notices():
-	var dialog=AcceptDialog.new()
-	dialog.title=t("Лицензии Godot и библиотек","Godot and library licenses")
-	dialog.exclusive=true
+	if is_instance_valid(notices_dialog): return
+	notices_dialog=AcceptDialog.new()
+	notices_dialog.title=t("Лицензии Godot и библиотек","Godot and library licenses")
+	notices_dialog.exclusive=true
 	var text=TextEdit.new()
 	text.editable=false
 	text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	text.add_theme_color_override("font_readonly_color",PAPER)
 	for file in ["godot-license.txt","godot-copyright.txt"]:
 		text.text+=FileAccess.get_file_as_string("res://notices/"+file)+"\n\n"
-	dialog.add_child(text)
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(minf(safe.size.x-36,900),minf(safe.size.y-36,520)))
+	notices_dialog.add_child(text)
+	add_child(notices_dialog)
+	notices_dialog.confirmed.connect(close_notices)
+	notices_dialog.canceled.connect(close_notices)
+	notices_dialog.popup_centered(Vector2i(minf(safe.size.x-36,900),minf(safe.size.y-36,520)))
+
+func close_notices():
+	notices_dialog.hide()
+	notices_dialog.queue_free()
+	notices_dialog=null
 
 func settings():
 	var o=app.pref
