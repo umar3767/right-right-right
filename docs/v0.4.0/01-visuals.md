@@ -1,3 +1,5 @@
+> **Historical / superseded (2027-01-01).** This old spec is reference only, not the active stage. See [the new roadmap](../../REFINEMENT.md) and [graphics stage](roadmap/02-graphics.md).
+
 # Stage 01 — Hands, clean image edges and realistic rendering
 
 **Current scope: RC3 hand correction only.** Owner rejected RC1 and RC2 hand appearance, chose exact licensed external models V1 and Sh1. Follow [mandatory RC3 correction](01-hands-rc3.md), which overrides any conflicting original-only/procedural-model preference below. All other visual work is accepted and must remain unchanged; this is the historical baseline and regression scope, not a request to reimplement it.

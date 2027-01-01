@@ -1,3 +1,5 @@
+> **Historical / superseded (2027-01-01).** Retained as evidence of the old two-stage plan. Do not execute its gates or asset requirements. The active owner-approved six-stage plan is [REFINEMENT.md](../../REFINEMENT.md); active gates are [roadmap/ACCEPTANCE.md](roadmap/ACCEPTANCE.md).
+
 # Stage 02 — More interesting roads, solo driving and wider GPS
 
 Start only after explicit stage 01 acceptance. Preserve stage 01 art, AA and all six rendering improvements; ensure new road chunks retain their material/instancing/lighting and quality-tier behavior. Preserve all accepted RC4 features, six settings and UI identity.

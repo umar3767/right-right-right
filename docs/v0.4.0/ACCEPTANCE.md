@@ -1,3 +1,5 @@
+> **Historical / superseded (2027-01-01).** Retained as evidence of the old two-stage plan. Do not execute its gates or asset requirements. The active owner-approved six-stage plan is [REFINEMENT.md](../../REFINEMENT.md); active gates are [roadmap/ACCEPTANCE.md](roadmap/ACCEPTANCE.md).
+
 # 0.4.0 candidate gate
 
 Keep historical 0.3.0 reports/test evidence intact. Reuse existing toolchain, tests and licensed skills. Before each stage baseline actual behavior and add targeted meaningful regression tests; run focused then complete scripts/test.sh and export checks. Preserve old assertions or adjust only intentional approved behavior with documented rationale. Capture real scene/game screenshots and clips, no mockups; compare matched seed, camera, quality, resolution, hardware. Store evidence in docs/screens/v0.4.0/stage01 or stage02, report with commands, counts, source SHA, hashes, measured performance, open bugs and clear owner checks. Separate instrumented PC, emulator, physical Android, actual public network tests. If unavailable write NOT RUN and reason. Keep PROGRESS.md updated at checkpoints. Stop at WAITING_FOR_OWNER even with remaining quota.

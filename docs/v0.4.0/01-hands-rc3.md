@@ -1,3 +1,5 @@
+> **Historical / superseded (2027-01-01).** Retained as evidence of the old two-stage plan. Do not execute its gates or asset requirements. The active owner-approved six-stage plan is [REFINEMENT.md](../../REFINEMENT.md); active gates are [roadmap/ACCEPTANCE.md](roadmap/ACCEPTANCE.md).
+
 # Stage 01 correction — approved external hand models (RC3)
 
 Owner tested v0.4.0-rc2 and rejects the visual quality of both pairs of hands again. RC1 and RC2 procedural hand models are rejected. Owner approves the rest of RC1/RC2 graphics, lighting, antialiasing, environment and perceived performance and has expressly selected **V1 + Sh1** below. Stage 01 reopened for this correction only. Stage 02 remains locked. This document supersedes any conflicting original-only/hand-generation instructions for these two hand assets only.

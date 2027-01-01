@@ -1,3 +1,5 @@
+> **Current status (2027-01-01):** The old exact-model selection is superseded. V1 JUST remains unverified and excluded; no incorporation or reproduction. Sh1 Elena FF remains in the temporary baseline and its CC BY-SA obligations remain in force for any distribution of that material. Stage 02 replaces both with original humanoid robotic hands; record their provenance and audit every runtime/baked path. Historical inspection below is retained.
+
 # Stage 01 hand models
 
 The owner downloaded both Sketchfab originals on 2026-12-31. The published

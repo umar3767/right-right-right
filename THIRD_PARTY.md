@@ -114,3 +114,6 @@ Project-local Godot adaptations, not full installations or runtime dependencies.
 |---|---|---|
 | `LICENSE` | `1e71cbf26660f31903807d099fe902c098fc7e4c` | `.agents/third-party/ui-ux-pro-max/LICENSE` |
 | `.claude/skills/ui-ux-pro-max/references/pro-rules.md` | `8e4295f0f0dc514516b2ad6943e343877d394bb2` | `.agents/third-party/ui-ux-pro-max/pro-rules.md` |
+
+## Codex development profiles (2027-01-01)
+- [VoltAgent/awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents/tree/08c36be68d8840d793d63d2df450a6d3df68aead), MIT; six TOML profile adaptations and original [license](.agents/third-party/voltagent/LICENSE). [Source paths, blob SHAs and setup](.agents/third-party/voltagent/README.md). Development-only, not a game runtime dependency. Existing local profiles are preserved.

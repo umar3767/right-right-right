@@ -74,10 +74,10 @@ jobs:
           if [[ "$GITHUB_REF" == refs/heads/overhaul/0.2.0 ]]; then test "$tag" = v0.2.0-rc1; fi
           if [[ "$GITHUB_REF" == refs/heads/refinement/0.4.0 ]]; then
             [[ "$tag" =~ ^v0\.4\.0-rc[1-9][0-9]*$ ]]
-            [[ "$REFINEMENT_HEAD_MESSAGE" =~ ^Publish\ refinement\ stage\ (0[12])\ candidate\ (v0\.4\.0-rc[1-9][0-9]*)$ ]]
+            [[ "$REFINEMENT_HEAD_MESSAGE" =~ ^Publish\ refinement\ stage\ (0[1-6])\ candidate\ (v0\.4\.0-rc[1-9][0-9]*)$ ]]
             stage="${BASH_REMATCH[1]}"
             test "${BASH_REMATCH[2]}" = "$tag"
-            gh release create "$tag" RightRightRight.apk RightRightRight.exe SHA256SUMS --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Right! Right! Right! $tag — stage $stage" --notes "0.4.0 stage $stage preview. Android ARM64 and Windows x64; see candidate evidence and limitations: https://github.com/$GITHUB_REPOSITORY/blob/refinement/0.4.0/docs/screens/v0.4.0/stage$stage/README.md"
+            gh release create "$tag" RightRightRight.apk RightRightRight.exe SHA256SUMS --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Right! Right! Right! $tag — stage $stage" --notes "0.4.0 stage $stage preview. Android ARM64 and Windows x64; see candidate evidence and limitations: https://github.com/$GITHUB_REPOSITORY/blob/refinement/0.4.0/docs/screens/v0.4.0/roadmap/stage$stage/README.md"
           elif [[ "$GITHUB_REF" == refs/heads/refinement/0.3.0 ]]; then
             [[ "$tag" =~ ^v0\.3\.0-rc[1-9][0-9]*$ ]]
             [[ "$REFINEMENT_HEAD_MESSAGE" =~ ^Publish\ refinement\ stage\ (0[1-4])\ candidate\ (v0\.3\.0-rc[1-9][0-9]*)$ ]]
