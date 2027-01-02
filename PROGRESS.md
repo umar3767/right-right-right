@@ -18,3 +18,8 @@
 - Existing RC4 protocol 4 trial endpoint is not to be mutated. Verify availability separately, test isolated local server, document protocol compatibility. No production release or deployment is authorized by this prep.
 - On quota interruption record exact implementation commits/tests/open tasks here. Next session resumes current stage only. After validated candidate report WAITING_FOR_OWNER; change to next stage only after owner's explicit acceptance.
 - Preparation verification: six TOML profiles parsed/installed in an isolated scratch copy; repeat install preserved existing profiles, custom marker preserved, malformed profile refused without replacement; workflow YAML, stage guard and new roadmap internal links checked. Windows owner machine/session and game runtime not tested by this preparation.
+
+
+## Stage 02 preparation — 2027-01-02 (not started)
+- [Detailed specification](docs/v0.4.0/roadmap/02-graphics.md) · [PC launch and master prompt](docs/v0.4.0/roadmap/stage02/START.md) · [Art direction](docs/v0.4.0/roadmap/stage02/ART-DIRECTION.md) · [Hands subgate](docs/v0.4.0/roadmap/stage02/HANDS.md) · [Implementation/QA matrix](docs/v0.4.0/roadmap/stage02/IMPLEMENTATION-QA.md).
+- Documentation/reference only, against Stage 01 report head `3dba83796d4e09978451113bf5f9a28670d5d2b9`. No game source, export, tool installation, publication, live deployment or new-stage work in this prep. Stage 01 remains WAITING_FOR_OWNER; Stage 02 remains LOCKED. The first owner authorization records limited Stage 01 acceptance and opens Stage 02; pending physical measurements and WAN remain NOT RUN where not measured. First internal stop WAITING_FOR_HANDS_APPROVAL; after explicit approval of actual model, continue remaining graphical packages autonomously.
